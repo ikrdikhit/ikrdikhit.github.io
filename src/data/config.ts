@@ -4,7 +4,7 @@ export const PERSONAL_INFO = {
   name: 'Dikhit Das',
   namealt: 'Dikhit',
   role: 'Developer',
-  email: 'dikhitdas@outlook.com',
+  email: 'dikhit@proton.me',
   location: 'India',
   remoteAvailable: true,
   bio: "Developer that's also interested in editing, designing, motion graphics, photography, music, literature and more",
