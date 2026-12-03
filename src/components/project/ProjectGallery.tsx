@@ -31,60 +31,62 @@ export default function ProjectGallery({ images }: { images: ProjectImage[] }) {
     <section className="project-gallery" aria-label="Project images">
       <figure>
         <div className="gallery-stage">
-          <button
-            type="button"
-            className="gallery-image-button"
-            aria-label={`Enlarge ${image.alt}`}
-            aria-haspopup="dialog"
-            onClick={() => {
-              setOpened(true);
-              setIsOpen(true);
-            }}
-          >
-            {failedSrc === image.src ? (
-              <span className="text-t-muted">Image unavailable</span>
-            ) : (
+          {failedSrc === image.src ? (
+            <p className="gallery-unavailable" role="status">
+              Image unavailable
+            </p>
+          ) : (
+            <button
+              type="button"
+              className="gallery-image-button"
+              aria-label={`Enlarge ${image.alt}`}
+              aria-haspopup="dialog"
+              onClick={() => {
+                setOpened(true);
+                setIsOpen(true);
+              }}
+            >
               <img
                 key={image.src}
                 src={image.src}
                 alt={image.alt}
+                width={image.width}
+                height={image.height}
                 decoding="async"
                 fetchPriority={index === 0 ? 'high' : 'auto'}
                 onError={() => setFailedSrc(image.src)}
               />
-            )}
-            <span className="gallery-enlarge">
-              <PiMagnifyingGlassPlus size={19} aria-hidden="true" /> Enlarge
-            </span>
-          </button>
-          {multiple && (
-            <>
-              <button
-                className="gallery-nav gallery-prev"
-                type="button"
-                aria-label="Previous image"
-                onClick={() => step(-1)}
-              >
-                <PiCaretLeft size={20} />
-              </button>
-              <button
-                className="gallery-nav gallery-next"
-                type="button"
-                aria-label="Next image"
-                onClick={() => step(1)}
-              >
-                <PiCaretRight size={20} />
-              </button>
-            </>
+              <span className="gallery-enlarge" aria-hidden="true">
+                <PiMagnifyingGlassPlus size={19} />
+              </span>
+            </button>
           )}
         </div>
         {(image.caption || multiple) && (
-          <figcaption className="gallery-caption" aria-live={isOpen ? 'off' : 'polite'}>
-            <span>{image.caption}</span>
+          <figcaption className="gallery-caption">
+            <span aria-live={isOpen ? 'off' : 'polite'}>{image.caption}</span>
             {multiple && (
-              <span className="gallery-count">
-                {index + 1} / {images.length}
-              </span>
+              <div className="gallery-navigation" aria-label="Browse project images" role="group">
+                <button
+                  className="gallery-nav"
+                  type="button"
+                  aria-label="Previous image"
+                  onClick={() => step(-1)}
+                >
+                  <PiCaretLeft size={17} aria-hidden="true" />
+                </button>
+                <span className="gallery-count" aria-live={isOpen ? 'off' : 'polite'}>
+                  {index + 1} / {images.length}
+                </span>
+                <button
+                  className="gallery-nav"
+                  type="button"
+                  aria-label="Next image"
+                  onClick={() => step(1)}
+                >
+                  <PiCaretRight size={17} aria-hidden="true" />
+                </button>
+              </div>
             )}
           </figcaption>
         )}

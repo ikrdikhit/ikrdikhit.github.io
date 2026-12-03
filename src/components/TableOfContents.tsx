@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type MouseEvent } from 'react';
-import { PiCaretDown, PiList } from 'react-icons/pi';
+import { useEffect, useId, useRef, useState, type MouseEvent } from 'react';
+import { PiCaretDown, PiList, PiSidebarSimple } from 'react-icons/pi';
 import type { Heading } from '../content/types';
 import { MISC_INFO } from '../data/config';
 import BasePopup from './BasePopup';
@@ -71,14 +71,27 @@ function initialGroups(entries: TocEntry[], depth = 1): string[] {
   );
 }
 
+const desktopViewport = '(min-width: 68rem)';
+const preferenceKey = 'toc-visible';
+
 export default function TableOfContents({ headings }: { headings: Heading[] }) {
   const [entries] = useState(() => groupHeadings(headings));
   const [openGroups, setOpenGroups] = useState(() => new Set(initialGroups(entries)));
   const [activeId, setActiveId] = useState('');
   const [isOpen, setIsOpen] = useState(false);
+  const [sidebarVisible, setSidebarVisible] = useState(() => {
+    try {
+      return localStorage.getItem(preferenceKey) !== 'false';
+    } catch {
+      return true;
+    }
+  });
+  const desktopNavId = useId();
   const desktopNav = useRef<HTMLElement>(null);
 
   useEffect(() => {
+    if (!headings.length) return;
+    const desktop = window.matchMedia(desktopViewport);
     const elements = headings
       .map(({ id }) => document.getElementById(id))
       .filter((node) => node !== null);
@@ -93,7 +106,7 @@ export default function TableOfContents({ headings }: { headings: Heading[] }) {
       setActiveId(next);
     };
     const schedule = () => {
-      if (!frame) frame = requestAnimationFrame(update);
+      if (!frame && (sidebarVisible || !desktop.matches)) frame = requestAnimationFrame(update);
     };
     const observer = new ResizeObserver(schedule);
     const article = document.querySelector('.markdown-body');
@@ -107,11 +120,11 @@ export default function TableOfContents({ headings }: { headings: Heading[] }) {
       window.removeEventListener('scroll', schedule);
       window.removeEventListener('resize', schedule);
     };
-  }, [headings]);
+  }, [headings, sidebarVisible]);
 
   useEffect(() => {
     if (!isOpen) return;
-    const wide = window.matchMedia('(min-width: 68rem)');
+    const wide = window.matchMedia(desktopViewport);
     const closeOnDesktop = () => {
       if (wide.matches) setIsOpen(false);
     };
@@ -127,7 +140,17 @@ export default function TableOfContents({ headings }: { headings: Heading[] }) {
     const panel = nav.getBoundingClientRect();
     if (row.top < panel.top) nav.scrollTop -= panel.top - row.top;
     if (row.bottom > panel.bottom) nav.scrollTop += row.bottom - panel.bottom;
-  }, [activeId]);
+  }, [activeId, sidebarVisible]);
+
+  function toggleSidebar() {
+    const next = !sidebarVisible;
+    setSidebarVisible(next);
+    try {
+      localStorage.setItem(preferenceKey, String(next));
+    } catch {
+      // The toggle still works when saving browser preferences is unavailable.
+    }
+  }
 
   const list = (insidePopup = false) => (
     <TocList
@@ -163,8 +186,23 @@ export default function TableOfContents({ headings }: { headings: Heading[] }) {
 
   return (
     <aside className="toc">
-      <nav ref={desktopNav} className="toc-desktop" aria-label="Table of contents">
-        <h2>Contents</h2>
+      <button
+        type="button"
+        className="site-control toc-desktop-toggle"
+        aria-controls={desktopNavId}
+        aria-expanded={sidebarVisible}
+        onClick={toggleSidebar}
+      >
+        <PiSidebarSimple size={17} aria-hidden="true" />
+        {sidebarVisible ? 'Hide contents' : 'Show contents'}
+      </button>
+      <nav
+        ref={desktopNav}
+        id={desktopNavId}
+        hidden={!sidebarVisible}
+        className="toc-desktop"
+        aria-label="Table of contents"
+      >
         {list()}
       </nav>
       <button

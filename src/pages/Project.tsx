@@ -10,8 +10,13 @@ import useContent from '../content/useContent';
 import '../components/project/project.css';
 
 function Showcase({ project }: { project: ShowcaseItem }) {
-  const { content, retry } = useContent('projects', project.slug);
+  const { content, retry } = useContent(
+    'projects',
+    project.slug,
+    Boolean(project.markdownFile?.trim())
+  );
   const url = `${PERSONAL_INFO.baseUrl}/projects/${project.slug}`;
+  const summary = project.description?.trim();
   const images = [
     ...(project.image
       ? [
@@ -19,19 +24,22 @@ function Showcase({ project }: { project: ShowcaseItem }) {
             src: project.image,
             alt: project.imageAlt ?? project.title,
             caption: project.imageCaption,
+            width: project.imageWidth,
+            height: project.imageHeight,
           },
         ]
       : []),
     ...(project.gallery ?? []),
   ];
+  const hasMedia = images.length > 0;
 
   return (
     <main className="project-page">
       <SEO
         title={`${project.title} | ${PERSONAL_INFO.name}`}
-        description={project.description}
-        image={project.image || undefined}
-        imageAlt={project.imageAlt ?? project.title}
+        description={summary || undefined}
+        image={images[0]?.src}
+        imageAlt={images[0]?.alt}
         url={url}
         breadcrumbs={[
           { name: 'Projects', url: `${PERSONAL_INFO.baseUrl}/projects` },
@@ -42,13 +50,11 @@ function Showcase({ project }: { project: ShowcaseItem }) {
         <Link to="/projects" className="content-back">
           <PiArrowLeft aria-hidden="true" /> All projects
         </Link>
-        <header className="showcase-header">
-          <div>
-            <p className="showcase-kind">{project.type === 'project' ? 'Project' : project.type}</p>
+        <div className="project-overview" data-media={hasMedia}>
+          <header className="showcase-header">
+            <p className="showcase-kind">{project.type}</p>
             <h1>{project.title}</h1>
-            <p className="showcase-summary">{project.description}</p>
-          </div>
-          <div className="showcase-meta">
+            {summary && <p className="showcase-summary">{summary}</p>}
             {project.tags.length > 0 && (
               <ul className="content-tags" aria-label="Project tags">
                 {project.tags.map((tag) => (
@@ -80,15 +86,17 @@ function Showcase({ project }: { project: ShowcaseItem }) {
                 )}
               </div>
             )}
-          </div>
-        </header>
-        {images.length > 0 && <ProjectGallery images={images} />}
-        <article className="content-columns showcase-content" aria-label="Project description">
-          {content && <TableOfContents key={project.slug} headings={content.headings} />}
-          <div className="content-prose">
-            <MarkdownBody content={content} retry={retry} />
-          </div>
-        </article>
+          </header>
+          {hasMedia && <ProjectGallery images={images} />}
+        </div>
+        {(content?.html.trim() || content === null) && (
+          <article className="content-columns showcase-content" aria-label="Project description">
+            {content && <TableOfContents headings={content.headings} />}
+            <div className="content-prose">
+              <MarkdownBody content={content} retry={retry} />
+            </div>
+          </article>
+        )}
       </div>
     </main>
   );

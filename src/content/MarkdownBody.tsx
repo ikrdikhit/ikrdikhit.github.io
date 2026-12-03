@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { loadDiagrams, loadMath } from 'virtual:portfolio-markdown-features';
 import { copyText } from '../lib/clipboard';
 import type { RenderedContent } from './types';
 import './markdown.css';
@@ -30,7 +31,9 @@ export default function MarkdownBody({ content, retry }: MarkdownBodyProps) {
 
   useEffect(() => {
     if (!content) return;
-    if (content.hasMath) void import('./math').catch(() => {});
+    if (content.hasMath) void loadMath?.().catch(() => {});
+    const load = loadDiagrams;
+    if (!content.hasDiagrams || !load) return;
     const diagrams = Array.from(
       sectionRef.current?.querySelectorAll<HTMLElement>('[data-diagram]') ?? []
     );
@@ -42,7 +45,7 @@ export default function MarkdownBody({ content, retry }: MarkdownBodyProps) {
         for (const entry of entries) {
           if (!entry.isIntersecting) continue;
           observer.unobserve(entry.target);
-          void import('./diagrams')
+          void load()
             .then(({ renderDiagram }) =>
               renderDiagram(entry.target as HTMLElement, controller.signal)
             )

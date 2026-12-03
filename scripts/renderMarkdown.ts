@@ -71,6 +71,7 @@ function rehypePresentation(sourcePath: string, routes: ReadonlyMap<string, stri
     const explicitIds = new Set<string>();
     const words: string[] = [];
     let hasMath = false;
+    let hasDiagrams = false;
 
     visit(tree, 'element', (node) => {
       if (typeof node.properties.id === 'string') explicitIds.add(node.properties.id);
@@ -161,6 +162,7 @@ function rehypePresentation(sourcePath: string, routes: ReadonlyMap<string, stri
           hasMath = true;
           return;
         }
+        hasDiagrams ||= language === 'mermaid';
         if (language === 'poem') {
           parent.children[index] = element('blockquote', { className: ['markdown-poem'] }, [
             text(toString(code).trimEnd()),
@@ -222,6 +224,7 @@ function rehypePresentation(sourcePath: string, routes: ReadonlyMap<string, stri
       Math.ceil((words.join(' ').trim().match(/\S+/g)?.length ?? 0) / 200)
     );
     file.data.hasMath = hasMath;
+    file.data.hasDiagrams = hasDiagrams;
   };
 }
 
@@ -245,6 +248,6 @@ export function renderMarkdown(
     .use(rehypeStringify)
     .processSync(markdown);
 
-  const { headings, minutes, hasMath } = result.data as Omit<RenderedContent, 'html'>;
-  return { html: String(result), headings, minutes, hasMath };
+  const { headings, minutes, hasMath, hasDiagrams } = result.data as Omit<RenderedContent, 'html'>;
+  return { html: String(result), headings, minutes, hasMath, hasDiagrams };
 }

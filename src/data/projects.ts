@@ -5,6 +5,8 @@ export interface ProjectImage {
   alt: string;
   caption?: string;
   thumbnail?: string;
+  width?: number;
+  height?: number;
 }
 
 export type ShowcaseItem = {
@@ -14,8 +16,10 @@ export type ShowcaseItem = {
   image: string;
   imageAlt?: string;
   imageCaption?: string;
+  imageWidth?: number;
+  imageHeight?: number;
   gallery?: ProjectImage[];
-  markdownFile: string;
+  markdownFile?: string | null;
   previewUrl: string | null;
   sourceUrl: string | null;
   type: string;
@@ -45,6 +49,8 @@ export const PROJECTS: ShowcaseItem[] = (
       description:
         'Free movie and TV poster generator with live rating badges from IMDb, Rotten Tomatoes, Metacritic, and TMDB. Drag-and-drop editor, glassmorphism effects, instant API URL export. Perfect for Plex, Jellyfin, Discord bots, and Notion.',
       image: 'posterium.webp',
+      imageWidth: 800,
+      imageHeight: 450,
       imageAlt: 'Posterium home page with sample movie posters',
       imageCaption: 'Posterium’s home page.',
       markdownFile: 'posterium.md',
@@ -60,6 +66,8 @@ export const PROJECTS: ShowcaseItem[] = (
       title: 'spicydevs',
       description: `A welcoming community, SpicyDevs encourages developers to get started on interesting projects and dive into the world of coding. Join us so we can geek out together! We provide high-quality codes at the lowest cost of Nothing!`,
       image: 'spicydevs.webp',
+      imageWidth: 800,
+      imageHeight: 450,
       imageAlt: 'SpicyDevs website',
       imageCaption: 'The SpicyDevs community website.',
       markdownFile: 'spicydevs.md',

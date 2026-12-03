@@ -1,1 +1,2 @@
-/*  /index.html  200
+# Cloudflare Pages provides the SPA fallback by default.
+# Vite adds the index.html rewrite for Netlify builds.

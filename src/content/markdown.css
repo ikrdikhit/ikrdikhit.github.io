@@ -351,7 +351,8 @@
 .toc-trigger {
   margin: 0;
 }
-.toc-desktop {
+.toc-desktop,
+.toc .toc-desktop-toggle {
   display: none;
 }
 .toc-list {
@@ -423,20 +424,20 @@
   .toc-trigger {
     display: none !important;
   }
-  .toc-desktop {
+  .toc .toc-desktop-toggle {
+    display: inline-flex;
+    margin-block-end: 0.55rem;
+    padding-inline: 0.65rem;
+    white-space: nowrap;
+  }
+  .toc-desktop:not([hidden]) {
     display: block;
-    max-height: calc(100dvh - 3.5rem);
+    max-height: calc(100dvh - 7rem);
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-width: thin;
     scrollbar-gutter: stable;
     padding: 0.25rem 0.35rem 0.35rem 0.1rem;
-  }
-  .toc-desktop h2 {
-    margin: 0 0 0.6rem 0.45rem;
-    font-size: 0.82rem;
-    font-weight: 700;
-    color: var(--text-muted);
   }
 }
 

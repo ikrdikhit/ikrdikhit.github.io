@@ -11,6 +11,7 @@ export interface RenderedContent {
   headings: Heading[];
   minutes: number;
   hasMath: boolean;
+  hasDiagrams: boolean;
 }
 
 export function contentUrl(folder: ContentFolder, slug: string) {

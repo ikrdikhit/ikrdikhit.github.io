@@ -2,7 +2,7 @@ import { readFileSync, statSync } from 'node:fs';
 import { isAbsolute, relative, resolve } from 'node:path';
 import QRCode from 'qrcode';
 import type { Plugin } from 'vite';
-import { contentUrl, type ContentFolder } from '../src/content/types';
+import { contentUrl, type ContentFolder, type RenderedContent } from '../src/content/types';
 import { BLOG_POSTS } from '../src/data/blogs';
 import { ACTIVE_THEME, THEMES } from '../src/data/colors.config';
 import { PERSONAL_INFO, SOCIAL_LINKS } from '../src/data/config';
@@ -27,6 +27,16 @@ const content = [
     ? PROJECTS.map((project) => ({ ...project, folder: 'projects' as const, date: today }))
     : []),
 ];
+
+const markdownFeatures = 'virtual:portfolio-markdown-features';
+const resolvedMarkdownFeatures = `\0${markdownFeatures}`;
+const emptyContent: RenderedContent = {
+  html: '',
+  headings: [],
+  minutes: 0,
+  hasMath: false,
+  hasDiagrams: false,
+};
 
 function sitemap() {
   const entries = [
@@ -80,6 +90,9 @@ export function siteAssets(): Plugin {
     () => `User-agent: *\nAllow: /\n\nSitemap: ${baseUrl}/sitemap.xml\n`
   );
   add('/sitemap.xml', 'application/xml', sitemap);
+  if (process.env.NETLIFY === 'true') {
+    add('/_redirects', 'text/plain', () => '/* /index.html 200\n');
+  }
   add('/metadata.json', 'application/json', () =>
     JSON.stringify(
       {
@@ -116,37 +129,81 @@ export function siteAssets(): Plugin {
   }
 
   let publicDir: string;
+  let isDev = false;
+  const sources = content.flatMap(({ folder, markdownFile, slug }) => {
+    const file = markdownFile?.trim();
+    return file ? [{ folder, file, slug }] : [];
+  });
   const routes = new Map(
-    content.map(({ folder, markdownFile, slug }) => [
-      new URL(`/${folder}/${markdownFile}`, 'https://portfolio.invalid').pathname,
+    sources.map(({ folder, file, slug }) => [
+      new URL(`/${folder}/${file}`, 'https://portfolio.invalid').pathname,
       `/${folder}/${encodeURIComponent(slug)}`,
     ])
   );
 
-  function addContent(folder: ContentFolder, slug: string, markdownFile: string) {
-    let cached: { mtime: number; json: string } | undefined;
-    add(contentUrl(folder, slug), 'application/json', () => {
+  function contentReader(folder: ContentFolder, file: string) {
+    let cached: { mtime: number; document: RenderedContent } | undefined;
+    return () => {
       const directory = resolve(publicDir, folder);
-      const filename = resolve(directory, markdownFile);
+      const filename = resolve(directory, file);
       const within = relative(directory, filename);
-      if (!within || within.startsWith('..') || isAbsolute(within))
+      if (!within || within.startsWith('..') || isAbsolute(within)) {
         throw new Error('Invalid Markdown path');
-      const { mtimeMs } = statSync(filename);
-      if (cached?.mtime === mtimeMs) return cached.json;
-      const json = JSON.stringify(
-        renderMarkdown(readFileSync(filename, 'utf8'), `/${folder}/${markdownFile}`, routes)
-      );
-      cached = { mtime: mtimeMs, json };
-      return json;
-    });
+      }
+
+      let mtime: number;
+      try {
+        mtime = statSync(filename).mtimeMs;
+      } catch (error) {
+        if (folder === 'projects' && (error as NodeJS.ErrnoException).code === 'ENOENT') {
+          return emptyContent;
+        }
+        throw error;
+      }
+
+      if (cached?.mtime === mtime) return cached.document;
+      const document = renderMarkdown(readFileSync(filename, 'utf8'), `/${folder}/${file}`, routes);
+      cached = { mtime, document };
+      return document;
+    };
   }
 
-  for (const item of content) addContent(item.folder, item.slug, item.markdownFile);
+  const readDocuments = sources.map(({ folder, file, slug }) => {
+    const read = contentReader(folder, file);
+    add(contentUrl(folder, slug), 'application/json', () => JSON.stringify(read()));
+    return read;
+  });
 
   return {
     name: 'portfolio-assets',
     configResolved(config) {
       publicDir = config.publicDir;
+      isDev = config.command === 'serve';
+    },
+    resolveId(id) {
+      if (id === markdownFeatures) return resolvedMarkdownFeatures;
+    },
+    load(id) {
+      if (id !== resolvedMarkdownFeatures) return;
+      let hasMath = isDev;
+      let hasDiagrams = isDev;
+
+      if (!isDev) {
+        for (const read of readDocuments) {
+          try {
+            const document = read();
+            hasMath ||= document.hasMath;
+            hasDiagrams ||= document.hasDiagrams;
+          } catch {
+            // The asset-generation hook reports unreadable or invalid sources.
+          }
+        }
+      }
+
+      return [
+        `export const loadMath = ${hasMath ? "() => import('/src/content/math.ts')" : 'undefined'};`,
+        `export const loadDiagrams = ${hasDiagrams ? "() => import('/src/content/diagrams.ts')" : 'undefined'};`,
+      ].join('\n');
     },
     configureServer(server) {
       server.middlewares.use(async (req, res, next) => {

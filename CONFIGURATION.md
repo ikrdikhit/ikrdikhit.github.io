@@ -407,12 +407,16 @@ Add an entry to the existing project list and put its long-form description in `
   image: 'my-project.webp',
   imageAlt: 'Overview of the project dashboard',
   imageCaption: 'Dashboard overview.',
+  imageWidth: 1600,
+  imageHeight: 1000,
   gallery: [
     {
       src: 'my-project-editor.webp',
       alt: 'The editor with a project open',
       caption: 'Editing a project.',
       thumbnail: 'my-project-editor-thumb.webp',
+      width: 1600,
+      height: 1000,
     },
   ],
   markdownFile: 'my-project.md',
@@ -425,11 +429,11 @@ Add an entry to the existing project list and put its long-form description in `
 }
 ```
 
-`image` is the cover and appears first in the gallery. `imageAlt` and `imageCaption` are optional. Each optional `gallery` entry takes a `src` and descriptive `alt`, with optional `caption` and `thumbnail`. Bare filenames use `MISC_INFO.imagePath` (usually `public/img/`). Root-relative paths such as `/screens/editor.webp` and full HTTPS URLs also work. Provide a small thumbnail for large images so the full image loads when selected. A cover on its own still opens in the viewer.
+`image` is the cover and appears first in the gallery. `imageAlt` and `imageCaption` are optional. Each optional `gallery` entry takes a `src` and descriptive `alt`, with optional `caption` and `thumbnail`. Bare filenames use `MISC_INFO.imagePath` (usually `public/img/`). Root-relative paths such as `/screens/editor.webp` and full HTTPS URLs also work. Provide a small thumbnail for large images so the full image loads when selected. A cover on its own still opens in the viewer. Images display in their own proportions. Supply `imageWidth` and `imageHeight` for the cover, or `width` and `height` for a gallery entry, to reserve space before the image loads.
 
 Use the viewer buttons or left/right keys to navigate at fit size. On touch screens, swipe across the image at fit size. Use the zoom controls or `+`, `-`, and `0` to change zoom, and drag or scroll to pan when zoomed. **Open original** opens the original asset.
 
-`markdownFile` holds the long-form, Markdown-formatted description. Set `previewUrl` or `sourceUrl` to `null` to hide that action. The project's `type` appears in the showcase header and listing. The `displayStyle` setting controls the featured card on the homepage.
+`markdownFile` points to the optional write-up in `public/projects/`. Omit it or set it to `null` for a project with just its header and optional gallery. Empty or missing Markdown files also leave the write-up section hidden. Set `previewUrl` or `sourceUrl` to `null` to hide that action. The project's `type` appears in the showcase header and listing. The `displayStyle` setting controls the featured card on the homepage.
 
 ---
 
@@ -679,7 +683,7 @@ If you want to add a new colour token to the theme system (for example, a dedica
 
 ## Table of Contents Component
 
-`MISC_INFO.tocExpandDepth` determines how many levels of heading groups start expanded. The contents use a sticky sidebar at widths of 68 rem and above. Narrower screens get a **Contents** button that opens the same links in a dialog.
+`MISC_INFO.tocExpandDepth` determines how many levels of heading groups start expanded. The contents use a sticky sidebar at widths of 68 rem and above. **Hide contents** and **Show contents** share a browser preference between articles and projects. Narrower screens get a **Contents** button that opens the same links in a dialog.
 
 ---
 
@@ -691,7 +695,7 @@ If you want to add a new colour token to the theme system (for example, a dedica
 
 ## Build & Bundle Configuration
 
-`npm run build` emits the site to `dist/`. Run `npm run typecheck` to check TypeScript separately. The main route loads immediately, secondary routes load on demand, and article and project Markdown load as individual pre-rendered assets. KaTeX styles and the Mermaid renderer load only when the current document uses them.
+`npm run build` emits the site to `dist/`. Run `npm run typecheck` to check TypeScript separately. The main route loads immediately, secondary routes load on demand, and article and project Markdown load as individual pre-rendered assets. Production builds include KaTeX styles and the Mermaid renderer only when published Markdown uses those features. The browser loads them on demand.
 
 Set `DISABLE_HMR=true` to turn off Vite's hot module replacement during development.
 

@@ -305,7 +305,7 @@ The post will appear in the blog list, on the homepage (if `featured: true`), an
 
 ---
 
-Add `gallery` entries with `src`, `alt`, and optional `caption` and `thumbnail`. The cover appears first. See the [project configuration example](./CONFIGURATION.md#projects-projectsts).
+Add `gallery` entries with `src`, `alt`, and optional `caption` and `thumbnail`. The cover appears first and each image keeps its proportions. Omit `markdownFile` or set it to `null` for a project without a write-up. See the [project configuration example](./CONFIGURATION.md#projects-projectsts).
 
 ### Writing Markdown
 
@@ -358,7 +358,7 @@ The site self-hosts DM Sans and Playfair Display. The homepage preloads the font
 
 ### 📄 Articles and Projects
 
-`scripts/renderMarkdown.ts` generates sanitized HTML and heading metadata at build time. The article reader and the project showcase share `MarkdownBody.tsx` and the responsive table of contents. Visual components for the project gallery and zoom viewer live in `src/components/project/`.
+`scripts/renderMarkdown.ts` generates sanitized HTML and heading metadata at build time. The article reader and the project showcase share `MarkdownBody.tsx` and a responsive table of contents with a saved desktop visibility preference. Visual components for the project gallery and zoom viewer live in `src/components/project/`.
 
 ---
 
@@ -369,14 +369,14 @@ npm run build
 # Deploy the generated dist/ directory
 ```
 
-The only deployment requirement is a **SPA fallback** — the host must serve `index.html` for all paths, otherwise direct navigation to `/blogs/my-post` will return a server-level 404.
+The host should serve `index.html` for client routes such as `/blogs/my-post`. Cloudflare Pages uses its built-in SPA fallback when there is no top-level `404.html`. Vite generates the index rewrite during Netlify builds.
 
 <br />
 
 | Platform                                                                                                                                   | Setup                                                     |
 | ------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------- |
 | ![Vercel](https://img.shields.io/badge/Vercel-000?style=flat-square&logo=vercel&logoColor=white) **Vercel**                                | Zero config — Vite is auto-detected                       |
-| ![Netlify](https://img.shields.io/badge/Netlify-00C7B7?style=flat-square&logo=netlify&logoColor=white) **Netlify**                         | Add `public/_redirects` containing `/* /index.html 200`   |
+| ![Netlify](https://img.shields.io/badge/Netlify-00C7B7?style=flat-square&logo=netlify&logoColor=white) **Netlify**                         | Automatic index rewrite in Netlify builds               |
 | ![GitHub Pages](https://img.shields.io/badge/GitHub_Pages-181717?style=flat-square&logo=github&logoColor=white) **GitHub Pages**           | Use `vite-plugin-gh-pages` or a GitHub Actions workflow   |
 | ![Cloudflare](https://img.shields.io/badge/Cloudflare_Pages-F38020?style=flat-square&logo=cloudflare&logoColor=white) **Cloudflare Pages** | Build command: `npm run build` · Output directory: `dist` |
 
