@@ -1,14 +1,23 @@
+import { useLayoutEffect, useRef, type MouseEvent, type ReactNode } from 'react';
 import { PiX } from 'react-icons/pi';
-import { ReactNode, useEffect, useRef } from 'react';
 
 interface BasePopupProps {
   isOpen: boolean;
   onClose: () => void;
   children: ReactNode;
   className?: string;
-  zIndex?: string;
-  /** Accessible label for the dialog — used as aria-label when no visible heading is present */
-  ariaLabel?: string;
+  ariaLabel: string;
+}
+
+function isBackdrop(event: MouseEvent<HTMLDialogElement>) {
+  if (event.target !== event.currentTarget) return false;
+  const box = event.currentTarget.getBoundingClientRect();
+  return (
+    event.clientX < box.left ||
+    event.clientX > box.right ||
+    event.clientY < box.top ||
+    event.clientY > box.bottom
+  );
 }
 
 export default function BasePopup({
@@ -16,120 +25,63 @@ export default function BasePopup({
   onClose,
   children,
   className = 'p-6 max-w-md',
-  zIndex = 'z-50',
-  ariaLabel = 'Dialog',
+  ariaLabel,
 }: BasePopupProps) {
-  const dialogRef = useRef<HTMLDivElement>(null);
-  const previousFocusRef = useRef<HTMLElement | null>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const pointerOnBackdrop = useRef(false);
 
-  // Prevent background scroll when open
-  useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = 'unset';
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog || !isOpen) return;
+
+    const opener = document.activeElement;
+    const root = document.documentElement;
+    if (!root.hasAttribute('data-dialog-open') && !CSS.supports('scrollbar-gutter', 'stable')) {
+      root.style.setProperty('--dialog-scrollbar', `${window.innerWidth - root.clientWidth}px`);
     }
+    dialog.showModal();
+    root.setAttribute('data-dialog-open', '');
+
     return () => {
-      document.body.style.overflow = 'unset';
-    };
-  }, [isOpen]);
-
-  // Close on Escape key
-  useEffect(() => {
-    const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    if (isOpen) window.addEventListener('keydown', handleEsc);
-    return () => window.removeEventListener('keydown', handleEsc);
-  }, [isOpen, onClose]);
-
-  // Focus management: save previous focus, move focus into dialog on open,
-  // restore focus on close.
-  useEffect(() => {
-    if (isOpen) {
-      previousFocusRef.current = document.activeElement as HTMLElement;
-      // Small delay so the dialog is visible before focus moves into it
-      const id = setTimeout(() => {
-        const focusable = dialogRef.current?.querySelector<HTMLElement>(
-          'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
-        );
-        focusable?.focus();
-      }, 50);
-      return () => clearTimeout(id);
-    } else {
-      previousFocusRef.current?.focus();
-    }
-  }, [isOpen]);
-
-  // Focus trap: keep Tab / Shift+Tab inside the dialog while it's open
-  useEffect(() => {
-    if (!isOpen) return;
-
-    const trapFocus = (e: KeyboardEvent) => {
-      if (e.key !== 'Tab' || !dialogRef.current) return;
-
-      const focusableElements = Array.from(
-        dialogRef.current.querySelectorAll<HTMLElement>(
-          'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
-        )
-      ).filter((el) => !el.hasAttribute('disabled'));
-
-      if (focusableElements.length === 0) return;
-
-      const first = focusableElements[0];
-      const last = focusableElements[focusableElements.length - 1];
-
-      if (e.shiftKey) {
-        if (document.activeElement === first) {
-          e.preventDefault();
-          last.focus();
-        }
-      } else {
-        if (document.activeElement === last) {
-          e.preventDefault();
-          first.focus();
-        }
+      dialog.close();
+      if (!document.querySelector('dialog[open]')) {
+        root.removeAttribute('data-dialog-open');
+        root.style.removeProperty('--dialog-scrollbar');
       }
+      if (opener instanceof HTMLElement && opener.isConnected)
+        opener.focus({ preventScroll: true });
     };
-
-    window.addEventListener('keydown', trapFocus);
-    return () => window.removeEventListener('keydown', trapFocus);
   }, [isOpen]);
 
   return (
-    <div
-      className={`fixed inset-0 ${zIndex} flex items-center justify-center transition-all duration-150 ${
-        isOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
-      }`}
-      inert={!isOpen || undefined}
-      aria-hidden={!isOpen}
+    <dialog
+      ref={dialogRef}
+      aria-label={ariaLabel}
+      className={`site-dialog ${className}`}
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+      onPointerDown={(event) => {
+        pointerOnBackdrop.current = isBackdrop(event);
+        if (pointerOnBackdrop.current) event.preventDefault();
+      }}
+      onClick={(event) => {
+        if (pointerOnBackdrop.current && isBackdrop(event)) onClose();
+        pointerOnBackdrop.current = false;
+      }}
     >
-      {/* Backdrop */}
-      <div
-        className="absolute inset-0 bg-black/60 backdrop-blur-sm"
-        onClick={onClose}
-        aria-hidden="true"
-      />
-
-      {/* Dialog */}
-      <div
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-label={ariaLabel}
-        className={`bg-overlay border border-border rounded-3xl shadow-2xl w-[90%] transform transition-all duration-150 relative m-auto z-10 ${
-          isOpen ? 'translate-y-0 scale-100' : 'translate-y-8 scale-95'
-        } ${className}`}
-      >
+      <div className="site-dialog-frame">
         <button
+          className="site-dialog-close"
+          type="button"
           onClick={onClose}
           aria-label="Close dialog"
-          className="absolute top-4 right-4 p-2 bg-black/50 rounded-full text-t-primary hover:bg-black transition-colors z-20 cursor-pointer"
         >
-          <PiX className="w-4 h-4 text-t-primary" aria-hidden="true" />
+          <PiX size={20} aria-hidden="true" />
         </button>
         {children}
       </div>
-    </div>
+    </dialog>
   );
 }

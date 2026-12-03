@@ -1,6 +1,5 @@
-import { useState, useMemo, useEffect, ReactNode, useId } from 'react';
+import { useState, useMemo, ReactNode, useId } from 'react';
 import { Link } from 'react-router-dom';
-import { motion, AnimatePresence } from 'motion/react';
 import { PiMagnifyingGlass, PiFaders, PiArrowLeft, PiX, PiList } from 'react-icons/pi';
 
 interface SearchableItem {
@@ -44,10 +43,6 @@ export default function SearchPage<T extends SearchableItem>({
   // useId generates a stable, unique ID for the label/input association
   const searchInputId = useId();
 
-  useEffect(() => {
-    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-  }, []);
-
   const allTags = useMemo(() => {
     const tags = new Set<string>();
     items.forEach((item) => item.tags.forEach((tag) => tags.add(tag)));
@@ -78,11 +73,7 @@ export default function SearchPage<T extends SearchableItem>({
     <div className="min-h-screen w-full bg-base text-t-primary relative z-10">
       {seoComponent}
       <div className="max-w-5xl mx-auto px-6 pt-8 pb-16 md:pt-12 md:pb-24">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-        >
+        <div>
           <Link
             to={backLinkPath}
             className="inline-flex items-center gap-2 text-t-muted hover:text-t-primary transition-colors mb-12 group cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white/50 rounded"
@@ -100,7 +91,7 @@ export default function SearchPage<T extends SearchableItem>({
           {/* Search and Filter Controls */}
           <div className="flex flex-col gap-6 mb-12">
             <div className="flex flex-row gap-4 items-center justify-between">
-              <div className="relative w-full md:w-96 md:focus-within:w-full transition-all duration-300">
+              <div className="relative w-full md:max-w-md">
                 {/* Visible label for screen readers */}
                 <label htmlFor={searchInputId} className="sr-only">
                   {searchPlaceholder}
@@ -123,6 +114,7 @@ export default function SearchPage<T extends SearchableItem>({
                 onClick={() => setIsFiltersExpanded(!isFiltersExpanded)}
                 aria-label={isFiltersExpanded ? 'Hide filters' : 'Show filters'}
                 aria-expanded={isFiltersExpanded}
+                aria-controls={`${searchInputId}-filters`}
                 className="p-3 rounded-full bg-raised border border-border text-t-muted hover:text-t-primary transition-colors flex-shrink-0 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white/50"
               >
                 {isFiltersExpanded ? (
@@ -133,56 +125,50 @@ export default function SearchPage<T extends SearchableItem>({
               </button>
             </div>
 
-            <AnimatePresence>
-              {isFiltersExpanded && (
-                <motion.div
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: 'auto' }}
-                  exit={{ opacity: 0, height: 0 }}
-                  className="overflow-hidden"
-                >
-                  <div
-                    role="group"
-                    aria-label="Filter by tag"
-                    className="flex flex-wrap gap-2 py-1"
+            <div
+              id={`${searchInputId}-filters`}
+              className="filter-panel"
+              data-open={isFiltersExpanded}
+              inert={!isFiltersExpanded}
+            >
+              <div>
+                <div role="group" aria-label="Filter by tag" className="flex flex-wrap gap-2 py-1">
+                  <button
+                    onClick={() => setSelectedTags([])}
+                    aria-pressed={selectedTags.length === 0}
+                    className={`px-4 py-2 rounded-full text-sm font-medium transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white/50 ${
+                      selectedTags.length === 0
+                        ? 'bg-white text-black'
+                        : 'bg-raised border border-border text-t-muted hover:text-t-primary'
+                    }`}
                   >
+                    All
+                  </button>
+                  {allTags.map((tag) => (
                     <button
-                      onClick={() => setSelectedTags([])}
-                      aria-pressed={selectedTags.length === 0}
+                      key={tag}
+                      onClick={() => toggleTag(tag)}
+                      aria-pressed={selectedTags.includes(tag)}
                       className={`px-4 py-2 rounded-full text-sm font-medium transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white/50 ${
-                        selectedTags.length === 0
+                        selectedTags.includes(tag)
                           ? 'bg-white text-black'
                           : 'bg-raised border border-border text-t-muted hover:text-t-primary'
                       }`}
                     >
-                      All
+                      {tag}
                     </button>
-                    {allTags.map((tag) => (
-                      <button
-                        key={tag}
-                        onClick={() => toggleTag(tag)}
-                        aria-pressed={selectedTags.includes(tag)}
-                        className={`px-4 py-2 rounded-full text-sm font-medium transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white/50 ${
-                          selectedTags.includes(tag)
-                            ? 'bg-white text-black'
-                            : 'bg-raised border border-border text-t-muted hover:text-t-primary'
-                        }`}
-                      >
-                        {tag}
-                      </button>
-                    ))}
-                    {selectedTags.length > 0 && (
-                      <button
-                        onClick={() => setSelectedTags([])}
-                        className="px-4 py-2 rounded-full text-sm font-medium transition-colors cursor-pointer bg-red-900/20 text-red-400 hover:bg-red-900/40 border border-red-900/50 flex items-center gap-1 outline-none focus-visible:ring-2 focus-visible:ring-red-400/50"
-                      >
-                        <PiX className="w-3 h-3" aria-hidden="true" /> Clear filters
-                      </button>
-                    )}
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
+                  ))}
+                  {selectedTags.length > 0 && (
+                    <button
+                      onClick={() => setSelectedTags([])}
+                      className="px-4 py-2 rounded-full text-sm font-medium transition-colors cursor-pointer bg-red-900/20 text-red-400 hover:bg-red-900/40 border border-red-900/50 flex items-center gap-1 outline-none focus-visible:ring-2 focus-visible:ring-red-400/50"
+                    >
+                      <PiX className="w-3 h-3" aria-hidden="true" /> Clear filters
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
           </div>
 
           {/* Results */}
@@ -195,7 +181,7 @@ export default function SearchPage<T extends SearchableItem>({
               </div>
             )}
           </div>
-        </motion.div>
+        </div>
       </div>
       {extraUI}
     </div>

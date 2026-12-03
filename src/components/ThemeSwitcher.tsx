@@ -6,16 +6,17 @@ import { useTheme } from '../context/ThemeContext';
 import BasePopup from './BasePopup';
 
 export default function ThemeSwitcher() {
-  if (!MISC_INFO.showThemeSwitcher) return null;
   const { themeName, setTheme, availableThemes } = useTheme();
   const [isOpen, setIsOpen] = useState(false);
+
+  if (!MISC_INFO.showThemeSwitcher) return null;
 
   return (
     <>
       <button
         onClick={() => setIsOpen(true)}
         aria-label="Change theme"
-        className="fixed bottom-6 left-6 z-50 p-3 text-t-primary hover:text-t-muted transition-colors cursor-pointer outline-none"
+        className="fixed bottom-6 left-6 z-50 p-3 text-t-primary hover:text-t-muted transition-colors cursor-pointer rounded-full focus-visible:ring-2 focus-visible:ring-accent"
       >
         <PiPaintBrush className="w-5 h-5" aria-hidden="true" />
       </button>
@@ -24,7 +25,6 @@ export default function ThemeSwitcher() {
         isOpen={isOpen}
         onClose={() => setIsOpen(false)}
         className="p-8 max-w-sm"
-        zIndex="z-[100]"
         ariaLabel="Theme switcher"
       >
         <h3 className="font-serif italic text-3xl lowercase text-t-primary mb-2 pr-6">

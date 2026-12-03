@@ -50,13 +50,10 @@ This document covers every configurable aspect of the portfolio, organised by ar
   - [Adding a New Theme](#adding-a-new-theme)
   - [Theme Switcher Visibility](#theme-switcher-visibility)
 - [Syntax Highlighting](#syntax-highlighting)
-  - [Languages Registered by Default](#languages-registered-by-default)
-  - [Adding a New Language](#adding-a-new-language)
   - [Changing the Highlight Theme](#changing-the-highlight-theme)
 - [Markdown Features](#markdown-features)
   - [Supported GFM Elements](#supported-gfm-elements)
   - [Poem Blocks](#poem-blocks)
-  - [Heading Level Remapping](#heading-level-remapping)
   - [Markdown Visual Styles](#markdown-visual-styles)
 - [Fonts](#fonts)
   - [Changing or Adding a Font](#changing-or-adding-a-font)
@@ -234,7 +231,7 @@ There is also a static snapshot exported for direct use in components that need 
 export const THEME = THEMES[ACTIVE_THEME];
 ```
 
-`THEME.accent` is used directly in `ArticleLayout.tsx` for the scroll-progress bar colour and in `TableOfContents.tsx` for the floating active dot. Note that these values are read at module initialisation time, not reactively — they will always reflect the `ACTIVE_THEME` default, not the user's currently selected theme at runtime. If you want those elements to respond to theme changes, you would need to replace `THEME.accent` with `useTheme().theme.accent` in those components.
+The reading progress bar uses the active theme’s CSS accent variable.
 
 ---
 
@@ -314,13 +311,14 @@ export const SOCIAL_LINKS = {
   discordServerTitle: 'Spicydevs',
   linkedin: null as string | null,
   buyMeACoffee: 'https://buymeacoffee.com/dikhit',
+  upiId: null as string | null,
   email: 'mailto:dikhitdas@outlook.com',
 };
 ```
 
 Setting any value to `null` hides that link from the `/links` page. Note that `github` and `x` also appear as icon buttons in the homepage info section — setting them to `null` removes them there too. The `discordServerTitle` key controls the title text shown for the Discord server link on the `/links` page (e.g. `"Spicydevs Discord Server"`). There is no `discordServerTitle` fallback if you leave it blank, so always set it when `discordServer` is non-null.
 
-The `email` field here uses `mailto:` syntax because it renders as an `<a href>` on the links page, unlike `PERSONAL_INFO.email` which is plain text assembled into a `mailto:` link in `ContactPopup.tsx`.
+Set `SOCIAL_LINKS.upiId` to your UPI ID, such as `name@bank`. The Links page shows **Pay with UPI** when the value is present. Vite generates `dist/upi-qr.svg` at build time from the standard `upi://pay` URI, using your site name as the payee name. Visitors can scan the QR or copy the ID from the dialog. Leave `upiId` as `null` to disable both the link and QR.
 
 ---
 
@@ -345,7 +343,7 @@ export const MISC_INFO = {
 
 `imagePath` — the base path prepended to all image filenames in `blogs.ts` and `projects.ts`. The `.map()` at the bottom of both files uses this, so you only write the bare filename (e.g. `'my-image.webp'`) in the data arrays.
 
-`tocExpandDepth` — controls auto-collapsing in the Table of Contents. It sets the minimum relative heading depth that gets collapsed by default. `1` means only the top-level headings are expanded; deeper nested headings start collapsed. Set to a very high number (e.g. `99`) to have everything expanded by default. See [Table of Contents Component](#table-of-contents-component) for more detail.
+`tocExpandDepth` — the number of heading levels whose groups start expanded. Set `0` to collapse all groups initially. See [Table of Contents Component](#table-of-contents-component).
 
 `showThemeSwitcher` — shows or hides the `PiPaintBrush` button in the bottom-left corner. Even when `false`, the theme system still works — users can change their theme via `localStorage` or by calling `useTheme().setTheme()` programmatically.
 
@@ -397,40 +395,41 @@ Every field in the `BlogPost` type is required. Here is what each one does:
 
 ## Projects (`projects.ts`)
 
-**Location:** `src/data/projects.ts`
+**Location** `src/data/projects.ts`
+
+Add an entry to the existing project list and put its long-form description in `public/projects/`.
 
 ```ts
-export const PROJECTS: ShowcaseItem[] = (
-  [
+{
+  slug: 'my-project',
+  title: 'My Project',
+  description: 'A short summary for the project header, cards, and sharing.',
+  image: 'my-project.webp',
+  imageAlt: 'Overview of the project dashboard',
+  imageCaption: 'Dashboard overview.',
+  gallery: [
     {
-      slug: 'my-project',
-      title: 'My Project',
-      description: 'What it does.',
-      image: 'my-project.webp',
-      markdownFile: 'my-project.md',
-      previewUrl: 'https://live-demo.example.com',
-      sourceUrl: 'https://github.com/you/repo',
-      type: 'project',
-      tags: ['react', 'typescript'],
-      featured: true,
-      displayStyle: 'image',
+      src: 'my-project-editor.webp',
+      alt: 'The editor with a project open',
+      caption: 'Editing a project.',
+      thumbnail: 'my-project-editor-thumb.webp',
     },
-  ] as ShowcaseItem[]
-).map((post) => ({
-  ...post,
-  image: `${MISC_INFO.imagePath}/${post.image}`,
-}));
+  ],
+  markdownFile: 'my-project.md',
+  previewUrl: 'https://live-demo.example.com',
+  sourceUrl: 'https://github.com/you/repo',
+  type: 'project',
+  tags: ['react', 'typescript'],
+  featured: true,
+  displayStyle: 'image',
+}
 ```
 
-Most fields mirror the blog post shape. The project-specific ones are:
+`image` is the cover and appears first in the gallery. `imageAlt` and `imageCaption` are optional. Each optional `gallery` entry takes a `src` and descriptive `alt`, with optional `caption` and `thumbnail`. Bare filenames use `MISC_INFO.imagePath` (usually `public/img/`). Root-relative paths such as `/screens/editor.webp` and full HTTPS URLs also work. Provide a small thumbnail for large images so the full image loads when selected. A cover on its own still opens in the viewer.
 
-`previewUrl` — the live demo URL, used in the "Preview" button inside the project popup (on the homepage) and the "Live Preview" button on the full project article page.
+Use the viewer buttons or left/right keys to navigate at fit size. On touch screens, swipe across the image at fit size. Use the zoom controls or `+`, `-`, and `0` to change zoom, and drag or scroll to pan when zoomed. **Open original** opens the original asset.
 
-`sourceUrl` — the source code URL (typically GitHub), used in the "Source" button on the popup and the "View Source" button on the article page.
-
-`type` — a freeform label shown in the project catalogue grid (e.g. `'project'`, `'tool'`, `'showcase'`, `'experiment'`). It's rendered in uppercase on the card and as a `<span>` in the article's left metadata area.
-
-`displayStyle` — controls how the card renders in the project grid on the homepage and the Project Catalogue page. `'image'` (default) renders a thumbnail with an image, title, and type label. `'text'` renders a minimal full-width row with just the title and an arrow — useful for projects without a strong visual or when you want a more editorial list feel. Note that the `Project Catalogue` page (`ProjectCatalogue.tsx`) does not use `displayStyle` — it always renders the image card style. The `displayStyle` distinction only applies to `ProjectCard.tsx` which is used on the homepage.
+`markdownFile` holds the long-form, Markdown-formatted description. Set `previewUrl` or `sourceUrl` to `null` to hide that action. The project's `type` appears in the showcase header and listing. The `displayStyle` setting controls the featured card on the homepage.
 
 ---
 
@@ -505,82 +504,11 @@ Even when `showThemeSwitcher` is `false`, the entire theme system (flash prevent
 
 ## Syntax Highlighting
 
-Syntax highlighting is handled by `react-syntax-highlighter` using the PrismLight bundle (tree-shakeable) in `src/components/ArticleLayout.tsx`.
-
-### Languages Registered by Default
-
-Only languages that are explicitly imported and registered are available. Here is every language that ships registered out of the box:
-
-| Language identifiers in markdown fence | Notes            |
-| -------------------------------------- | ---------------- |
-| `tsx`                                  | TypeScript + JSX |
-| `jsx`                                  | JavaScript + JSX |
-| `typescript`, `ts`                     | TypeScript       |
-| `javascript`, `js`                     | JavaScript       |
-| `python`                               | Python           |
-| `bash`, `sh`, `zsh`                    | Shell scripts    |
-| `markdown`                             | Markdown source  |
-| `css`                                  | CSS              |
-| `markup`, `xml`, `html`                | HTML / XML       |
-
-**If you use a language identifier that is not in this list, the code block will render without syntax highlighting** — it won't error, but the code will appear as unstyled plain text. This is a common source of confusion. For example, writing ` ```go ` in your markdown will silently produce an unhighlighted block.
-
-### Adding a New Language
-
-To add support for a new language, edit `src/components/ArticleLayout.tsx`:
-
-```tsx
-// Step 1: Import the language at the top of the file, alongside the existing imports.
-// All available languages are in: react-syntax-highlighter/dist/esm/languages/prism/
-// The full list is at: https://github.com/react-syntax-highlighter/react-syntax-highlighter/tree/master/src/languages/prism
-
-import rust from 'react-syntax-highlighter/dist/esm/languages/prism/rust';
-import go from 'react-syntax-highlighter/dist/esm/languages/prism/go';
-import sql from 'react-syntax-highlighter/dist/esm/languages/prism/sql';
-import docker from 'react-syntax-highlighter/dist/esm/languages/prism/docker';
-import yaml from 'react-syntax-highlighter/dist/esm/languages/prism/yaml';
-import json from 'react-syntax-highlighter/dist/esm/languages/prism/json';
-
-// Step 2: Register each language with SyntaxHighlighter, below the existing registrations.
-// The first argument is the string you'll use in your markdown fence.
-// You can register multiple aliases for the same language.
-
-SyntaxHighlighter.registerLanguage('rust', rust);
-SyntaxHighlighter.registerLanguage('go', go);
-SyntaxHighlighter.registerLanguage('sql', sql);
-SyntaxHighlighter.registerLanguage('docker', docker);
-SyntaxHighlighter.registerLanguage('dockerfile', docker); // alias
-SyntaxHighlighter.registerLanguage('yaml', yaml);
-SyntaxHighlighter.registerLanguage('yml', yaml); // alias
-SyntaxHighlighter.registerLanguage('json', json);
-```
-
-Using the ESM path (`/dist/esm/languages/prism/`) rather than the CJS path is important — it allows Vite and Rollup to tree-shake out every other Prism language, keeping the bundle small.
+Use a fenced code block with a language identifier such as `typescript`, `bash`, `xml`, or `rust`. Highlight.js renders the registered grammars at build time. Unknown languages and unlabeled fences still render as code and have a **Copy** button.
 
 ### Changing the Highlight Theme
 
-The visual theme for code blocks (colours, background) is controlled by the `style` prop on `SyntaxHighlighter`. The current theme is `vscDarkPlus` (VS Code dark+).
-
-```tsx
-// In ArticleLayout.tsx, find this import near the top:
-import { vscDarkPlus } from 'react-syntax-highlighter/dist/esm/styles/prism';
-
-// Replace it with any other available theme, for example:
-import { dracula }          from 'react-syntax-highlighter/dist/esm/styles/prism';
-import { oneDark }          from 'react-syntax-highlighter/dist/esm/styles/prism';
-import { nord }             from 'react-syntax-highlighter/dist/esm/styles/prism';
-import { solarizedlight }   from 'react-syntax-highlighter/dist/esm/styles/prism';
-import { tomorrow }         from 'react-syntax-highlighter/dist/esm/styles/prism';
-
-// Then update the style prop on the SyntaxHighlighter component:
-<SyntaxHighlighter
-  style={dracula}   // ← change this
-  language={match[1]}
-  ...
->
-```
-
-The full list of available Prism styles is at: `react-syntax-highlighter/dist/esm/styles/prism/`. Note that the code block's outer background (`bg-overlay`) and border are styled by Tailwind classes on the `<figure>` wrapper, not by the Prism theme — so even light Prism themes will have the dark card chrome unless you also adjust those Tailwind classes.
+Update the `--code-*` tokens in `src/data/colors.config.ts` and their default values in `src/index.css`. The selector-to-token mapping lives in `src/content/markdown.css`.
 
 ---
 
@@ -588,57 +516,38 @@ The full list of available Prism styles is at: `react-syntax-highlighter/dist/es
 
 ### Supported GFM Elements
 
-The markdown renderer uses `remark-gfm`, which enables the following beyond standard CommonMark:
-
-Tables (with automatic horizontal-scroll wrapping on mobile), strikethrough text with `~~double tildes~~`, task lists with `- [x]` and `- [ ]`, footnotes, and autolinks.
-
-### Poem Blocks
-
-A custom renderer intercepts fenced code blocks with the language identifier `poem` and renders them as a styled italic blockquote with a decorative pen icon, instead of a code block. This is useful for poetry, lyrics, or any text you want to present in a literary style.
+Both `public/blogs/` and `public/projects/` accept standard Markdown and GitHub Flavored Markdown, including tables, autolinks, strikethrough, and task lists. The renderer also supports footnotes, GitHub-style alerts, emoji shortcodes, math, Mermaid, and sanitized HTML such as `<details>`, `<summary>`, `<kbd>`, `<sub>`, and `<sup>`.
 
 ````md
-```poem
-Two roads diverged in a yellow wood,
-And sorry I could not travel both.
+> [!TIP]
+> Use a leading exclamation marker to add a callout.
+
+Use :sparkles: for emoji, $a^2+b^2=c^2$ for inline math, or a `math` fence for display math.
+
+```mermaid
+flowchart LR
+  A[Write Markdown] --> B[Build the site]
 ```
 ````
 
-This produces a styled `<figure>` with a left border, italic serif font, and a decorative SVG edit icon in the corner. The text preserves line breaks via `white-space: pre-wrap`. Any text you put in a `poem` block will not be syntax-highlighted.
+Headings get GitHub-style fragment IDs, including suffixes for duplicate headings. The site title is the page's `h1`, so a Markdown `#` renders as `h2`. The table of contents uses the same IDs and heading order as the page. Relative paths resolve from the Markdown file, so `../img/example.webp` points to `public/img/example.webp` and a link to a configured sibling Markdown file opens its site page.
 
-### Heading Level Remapping
+Use complete GitHub URLs when linking to issues, pull requests, and repository mentions.
 
-Because the article title is already rendered as the page's `<h1>`, any `# h1` in your markdown is remapped to `<h2>` in the DOM. This keeps the heading hierarchy correct for both accessibility (screen readers) and SEO (only one `<h1>` per page) without requiring you to remember to start your markdown at `##`.
+### Poem Blocks
 
-The mapping is: markdown `#` → `<h2>`, markdown `##` → `<h2>`, markdown `###` → `<h3>`. Both `#` and `##` produce `<h2>`, meaning you can use either convention in your markdown files and the output is semantically equivalent. Headings `####` and deeper are not intercepted and render as their native level.
+Use the `poem` fence for verse with preserved line breaks.
 
-All intercepted headings also receive an `id` attribute derived from their text content (lowercased, non-word characters replaced with hyphens), which is what the Table of Contents uses for scroll-to-heading links.
+````md
+```poem
+A line of verse
+And another line
+```
+````
 
 ### Markdown Visual Styles
 
-All visual styling for rendered markdown lives in the `.markdown-body` block in `src/index.css`. You can adjust spacing, font sizes, colours, and element styles there without touching any component. The colours all reference CSS variables (e.g. `var(--text-primary)`, `var(--border)`) so they automatically adapt to theme changes.
-
-Key style rules and what they control:
-
-```css
-.markdown-body p {
-  font-size: 1.125rem;
-} /* Paragraph text size */
-.markdown-body h2 {
-  font-size: 1.875rem;
-} /* h2 heading size */
-.markdown-body blockquote {
-  border-left: 4px solid var(--border);
-} /* Blockquote left bar */
-.markdown-body code {
-  background-color: var(--bg-raised);
-} /* Inline code background */
-.markdown-body table {
-  border-radius: 12px;
-} /* Table corner rounding */
-.markdown-body img {
-  border-radius: 12px;
-} /* Image corner rounding */
-```
+The styles for Markdown, code, and contents navigation are in `src/content/markdown.css`. Edit `scripts/renderMarkdown.ts` to change the parser or allowed HTML.
 
 ---
 
@@ -685,7 +594,7 @@ For fonts used on the very first render (DM Sans and Playfair Display are both u
 ```html
 <!-- In index.html <head>, update these to match your font filenames -->
 <link rel="preload" as="font" type="font/woff2" href="/fonts/dm-sans.woff2" crossorigin />
-<link rel="preload" as="font" type="font/woff2" href="/fonts/playfair-display.woff2" crossorigin />
+<link rel="preload" as="font" type="font/woff2" href="/fonts/playfair-display-italic.woff2" crossorigin />
 ```
 
 You only need to preload the fonts that are actually visible before the user scrolls — typically your primary sans-serif. Adding preload hints for many fonts can hurt performance by competing for bandwidth with critical resources.
@@ -770,85 +679,27 @@ If you want to add a new colour token to the theme system (for example, a dedica
 
 ## Table of Contents Component
 
-The TOC (`src/components/TableOfContents.tsx`) has one directly configurable value:
-
-```ts
-// In MISC_INFO:
-tocExpandDepth: 1,
-```
-
-This sets the minimum relative depth at which headings start collapsed by default. A relative depth of `1` means the very top-level headings in your article are expanded; anything nested below them starts collapsed. A value of `2` would mean the first and second levels start expanded. Setting it to `99` effectively disables auto-collapsing — everything starts expanded.
-
-The TOC also persists its sidebar open/closed state to `localStorage` under the key `'toc-visible'`. This is a user preference, not something you configure in `config.ts`.
-
-On desktop (≥ `xl` breakpoint, 1280px), the TOC renders as a fixed left sidebar. On smaller screens it becomes a floating button (top-right) that opens a modal popup. The `xl` breakpoint is a Tailwind default — if you need to change the breakpoint at which the sidebar appears, search for `xl:` classes in `TableOfContents.tsx` and update them.
+`MISC_INFO.tocExpandDepth` determines how many levels of heading groups start expanded. The contents use a sticky sidebar at widths of 68 rem and above. Narrower screens get a **Contents** button that opens the same links in a dialog.
 
 ---
 
 ## Sitemap Configuration
 
-**Location:** `scripts/generate-sitemap.ts`
-
-The sitemap script runs automatically before every production build (`npm run build`) via the `prebuild` npm hook. It writes `public/sitemap.xml` by combining static routes with dynamically generated entries from `BLOG_POSTS` and `PROJECTS`.
-
-To change static route metadata (priority, change frequency) or add new static pages, edit the `STATIC_ROUTES` array:
-
-```ts
-const STATIC_ROUTES = [
-  { path: '/', priority: '1.0', changefreq: 'weekly' },
-  { path: '/about', priority: '0.8', changefreq: 'monthly' },
-  { path: '/projects', priority: '0.8', changefreq: 'weekly' },
-  { path: '/blogs', priority: '0.8', changefreq: 'weekly' },
-  { path: '/links', priority: '0.5', changefreq: 'monthly' },
-
-  // Add custom pages here, for example:
-  { path: '/gallery', priority: '0.7', changefreq: 'monthly' },
-];
-```
-
-The `BASE_URL` at the top of the script must match `PERSONAL_INFO.baseUrl` — they are intentionally separate so the script can run standalone without importing the full config, though you should keep them in sync.
+`scripts/siteAssets.ts` emits `dist/sitemap.xml` and `dist/robots.txt` on each build. The sitemap uses `PERSONAL_INFO.baseUrl`, the static route list, and the enabled blog and project entries. Edit `staticRoutes` in that script to add another static page.
 
 ---
 
 ## Build & Bundle Configuration
 
-**Location:** `vite.config.ts`
+`npm run build` emits the site to `dist/`. Run `npm run typecheck` to check TypeScript separately. The main route loads immediately, secondary routes load on demand, and article and project Markdown load as individual pre-rendered assets. KaTeX styles and the Mermaid renderer load only when the current document uses them.
 
-The bundle is split into manual chunks to maximise cache hit rates for returning visitors. The heaviest dependencies are isolated so that a blog post edit (which changes `vendor-syntax`) doesn't bust the React or Framer Motion cache:
-
-```ts
-manualChunks: {
-  'vendor-react':  ['react', 'react-dom', 'react-router-dom'],
-  'vendor-framer': ['motion'],
-  'vendor-syntax': ['react-syntax-highlighter'],
-},
-```
-
-If you add a large new dependency, consider adding it to this map. The `chunkSizeWarningLimit` is set to `800` KB — Vite will warn in the console if any output chunk exceeds this.
-
-HMR (Hot Module Replacement) can be disabled for CI or preview environments by setting the environment variable `DISABLE_HMR=true` before running `vite`. This is handled by:
-
-```ts
-server: {
-  hmr: process.env.DISABLE_HMR !== 'true',
-},
-```
+Set `DISABLE_HMR=true` to turn off Vite's hot module replacement during development.
 
 ---
 
 ## Vite Plugins
 
-Five custom plugins run in `vite.config.ts`. None require direct editing for normal use, but knowing what they do helps when something unexpected happens:
-
-`transformHtmlPlugin` — replaces `__SITE_NAME__`, `__THEME_COLOR__`, and `__BORDER_COLOR__` placeholders in `index.html` at build and dev time using values from `config.ts`. This is how the loading screen dots and the `<meta name="theme-color">` tag get the correct colours without any JavaScript.
-
-`robotsPlugin` — generates `robots.txt` with `Allow: /` and a Sitemap reference pointing to `PERSONAL_INFO.baseUrl/sitemap.xml`. Served at `/robots.txt` in dev and emitted as a build asset.
-
-`webmanifestPlugin` — generates `site.webmanifest` from `PERSONAL_INFO` values (name, short name, bio, theme colour, icons). Served at `/site.webmanifest` in dev and emitted as a build asset.
-
-`metadataPlugin` — generates `metadata.json`, a lightweight file used by some preview/embed systems. Served at `/metadata.json` in dev and emitted as a build asset.
-
-`themeScriptPlugin` — this is the most important plugin for correctness. It serialises the entire `THEMES` object into a compact inline `<script>` tag injected at the very beginning of `<head>` (before any CSS). This script runs synchronously on page load, reads `localStorage.getItem('theme')`, and applies the matching CSS variables to `:root` before the first paint, preventing any theme flash. If you add a new theme or rename a theme key, this plugin picks up the change automatically — you don't need to touch `index.html`.
+`portfolioHtml` fills the site's HTML template and applies a saved theme before the first paint. `siteAssets` generates the sitemap, robots file, manifest, metadata, rendered Markdown, and optional UPI QR. It also serves those generated assets in development.
 
 ---
 

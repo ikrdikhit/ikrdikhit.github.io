@@ -19,7 +19,7 @@ export default function BlogList() {
           description="A collection of articles, guides, and thoughts on design, engineering, and everything in between."
         />
       }
-      renderItem={(post, index) => <BlogCard key={post.slug} post={post} index={index} />}
+      renderItem={(post) => <BlogCard key={post.slug} post={post} />}
     />
   );
 }

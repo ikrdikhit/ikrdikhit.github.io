@@ -1,4 +1,3 @@
-import { motion } from 'motion/react';
 import { useNavigate } from 'react-router-dom';
 import { PiGhost, PiArrowLeft } from 'react-icons/pi';
 import SEO from '../components/SEO';
@@ -15,12 +14,7 @@ export default function NotFound() {
         noindex={true}
       />
 
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.6 }}
-        className="text-center"
-      >
+      <div className="text-center">
         <div className="flex justify-center mb-8">
           <div className="p-6 rounded-3xl bg-raised border border-border">
             <PiGhost className="w-16 h-16 text-t-muted" aria-hidden="true" />
@@ -44,7 +38,7 @@ export default function NotFound() {
           />
           Back to Safety
         </button>
-      </motion.div>
+      </div>
 
       {/* Subtle background text decoration */}
       <div

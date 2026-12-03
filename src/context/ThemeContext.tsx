@@ -40,7 +40,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const [themeName, setThemeName] = useState<string>(() => {
     // On first load, check localStorage, fall back to config default
     try {
-      return localStorage.getItem('theme') ?? ACTIVE_THEME;
+      const saved = localStorage.getItem('theme');
+      return saved && Object.hasOwn(THEMES, saved) ? saved : ACTIVE_THEME;
     } catch {
       return ACTIVE_THEME;
     }
@@ -58,7 +59,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, [themeName]);
 
   const setTheme = (name: string) => {
-    if (THEMES[name]) setThemeName(name);
+    if (Object.hasOwn(THEMES, name)) setThemeName(name);
   };
 
   const value: ThemeContextValue = {

@@ -1,6 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { motion, AnimatePresence } from 'motion/react';
 import {
   PiUser,
   PiMapPin,
@@ -38,84 +37,38 @@ function renderHeadline(text: string) {
 
 export default function Home() {
   const navigate = useNavigate();
-  const [hoveredProject, setHoveredProject] = useState<ShowcaseItem | null>(null);
   const [selectedProject, setSelectedProject] = useState<ShowcaseItem | null>(null);
+  const [isProjectOpen, setIsProjectOpen] = useState(false);
   const [isContactOpen, setIsContactOpen] = useState(false);
   const [showScrollDown, setShowScrollDown] = useState(false);
   const [showScrollUp, setShowScrollUp] = useState(false);
   const projectsRef = useRef<HTMLElement>(null);
-  const writingsRef = useRef<HTMLElement>(null);
-  const hoverTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(
-    () => () => {
-      if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
-    },
-    []
-  );
+  const workRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    let timer: ReturnType<typeof setTimeout>;
-
-    const handleScroll = () => {
-      const scrollY = window.scrollY;
-      setShowScrollDown(false);
-      clearTimeout(timer);
-
-      if (projectsRef.current) {
-        const projectsTop = projectsRef.current.offsetTop;
-        const projectsHeight = projectsRef.current.offsetHeight;
-        const halfway = projectsTop + projectsHeight / 2;
-
-        if (scrollY < halfway) {
-          timer = setTimeout(() => {
-            setShowScrollDown(true);
-          }, 5000);
-        }
-      }
-
-      const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
-      const ninetyPercentPage = maxScroll * 0.9;
-
-      if (writingsRef.current) {
-        const writingsTop = writingsRef.current.offsetTop;
-        const writingsHalfway = writingsTop + writingsRef.current.offsetHeight / 2;
-        const smartTriggerPoint = Math.min(writingsHalfway, ninetyPercentPage);
-        setShowScrollUp(scrollY >= smartTriggerPoint);
-      } else {
-        setShowScrollUp(scrollY >= ninetyPercentPage);
-      }
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const end = document.documentElement.scrollHeight - window.innerHeight;
+      setShowScrollDown(window.scrollY < 60 && !!(projectsRef.current ?? workRef.current));
+      setShowScrollUp(end > 300 && window.scrollY >= end - 80);
     };
-
-    window.addEventListener('scroll', handleScroll, { passive: true });
-
-    timer = setTimeout(() => {
-      if (window.scrollY < 50) setShowScrollDown(true);
-    }, 5000);
-
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule);
+    update();
     return () => {
-      window.removeEventListener('scroll', handleScroll);
-      clearTimeout(timer);
+      cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
     };
   }, []);
 
-  const scrollToProjects = () => window.scrollBy({ top: 400, behavior: 'smooth' });
-  const scrollToTop = () => window.scrollTo({ top: 0, behavior: 'smooth' });
-
-  const handleRowClick = (exp: ShowcaseItem) => setSelectedProject(exp);
-
-  const handleMouseEnterProject = (exp: ShowcaseItem) => {
-    const isTouch = window.matchMedia('(pointer: coarse)').matches;
-    if (isTouch) return;
-    if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
-    setHoveredProject(exp);
-  };
-
-  const handleMouseLeaveProject = () => {
-    const isTouch = window.matchMedia('(pointer: coarse)').matches;
-    if (isTouch) return;
-    hoverTimeoutRef.current = setTimeout(() => setHoveredProject(null), 150);
-  };
+  function scrollBehavior() {
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
+  }
 
   return (
     <main className="min-h-screen w-full relative">
@@ -131,21 +84,10 @@ export default function Home() {
 
       <div
         id="main-content"
-        className={`w-full max-w-5xl mx-auto px-6 py-12 md:py-24 flex flex-col gap-24 transition-[filter,opacity,scale] duration-150 ${
-          selectedProject ? 'blur-md opacity-40 scale-[0.98]' : hoveredProject ? 'scale-[0.98]' : ''
-        }`}
+        className="w-full max-w-5xl mx-auto px-6 py-12 md:py-24 flex flex-col gap-24"
       >
         {/* Hero */}
-        <motion.section
-          initial={{ opacity: 0.01, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ type: 'spring', stiffness: 60, damping: 20, mass: 1 }}
-          style={{ willChange: 'opacity, transform' }}
-          className={`flex flex-col justify-center pt-8 pb-8 md:pt-16 md:pb-12 gap-12 transition-[filter] duration-150 min-h-[50vh] ${
-            hoveredProject && !selectedProject ? 'blur-sm opacity-50' : ''
-          }`}
-        >
+        <section className="flex flex-col justify-center pt-8 pb-8 md:pt-16 md:pb-12 gap-12 min-h-[50vh]">
           <div className="flex flex-col gap-4">
             <span className="text-t-muted font-medium tracking-wide uppercase text-sm">
               Hi, I'm {PERSONAL_INFO.namealt}
@@ -174,19 +116,9 @@ export default function Home() {
               </button>
             )}
           </div>
-        </motion.section>
+        </section>
         {/* Info */}
-        <motion.section
-          initial={{ opacity: 0.01, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: '-100px' }}
-          transition={{ type: 'spring', stiffness: 60, damping: 20, mass: 1 }}
-          style={{ willChange: 'opacity, transform' }}
-          aria-label="About"
-          className={`flex flex-col gap-12 transition-[filter] duration-150 ${
-            hoveredProject && !selectedProject ? 'blur-sm opacity-50' : ''
-          }`}
-        >
+        <section aria-label="About" className="flex flex-col gap-12">
           <div className="flex flex-col md:flex-row gap-8 md:gap-12 md:items-start">
             <div className="flex flex-col gap-3">
               <span className="font-bold text-sm tracking-wide uppercase text-t-primary">
@@ -253,19 +185,10 @@ export default function Home() {
               </div>
             )}
           </div>
-        </motion.section>
+        </section>
         {/* Featured Work */}
         {PERSONAL_INFO.showProjects && (
-          <motion.section
-            ref={projectsRef}
-            initial={{ opacity: 0.01, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: '-100px' }}
-            transition={{ type: 'spring', stiffness: 60, damping: 20, mass: 1 }}
-            style={{ willChange: 'opacity, transform' }}
-            aria-label="Featured Work"
-            className="flex flex-col gap-8"
-          >
+          <section ref={projectsRef} aria-label="Featured Work" className="flex flex-col gap-8">
             <div className="flex justify-between items-end mb-2">
               <h2 className="text-sm font-bold tracking-wide uppercase text-t-primary">
                 Featured Work
@@ -280,33 +203,25 @@ export default function Home() {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-              {PROJECTS.filter((item) => item.featured).map((project, index) => (
+              {PROJECTS.filter((project) => project.featured).map((project) => (
                 <ProjectCard
-                  key={index}
+                  key={project.slug}
                   project={project}
-                  hoveredProject={hoveredProject}
-                  selectedProject={selectedProject}
-                  onMouseEnter={handleMouseEnterProject}
-                  onMouseLeave={handleMouseLeaveProject}
-                  onClick={handleRowClick}
+                  onClick={() => {
+                    setSelectedProject(project);
+                    setIsProjectOpen(true);
+                  }}
                 />
               ))}
             </div>
-          </motion.section>
+          </section>
         )}
         {/* Featured Writings */}
         {PERSONAL_INFO.showBlog && (
-          <motion.section
-            ref={writingsRef}
-            initial={{ opacity: 0.01, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: '-100px' }}
-            transition={{ type: 'spring', stiffness: 60, damping: 20, mass: 1 }}
-            style={{ willChange: 'opacity, transform' }}
+          <section
+            ref={workRef}
             aria-label="Featured Writings"
-            className={`flex flex-col mt-24 mb-12 relative z-0 transition-[filter] duration-150 ${
-              hoveredProject && !selectedProject ? 'blur-sm opacity-50' : ''
-            }`}
+            className="flex flex-col mt-24 mb-12 relative z-0"
           >
             <div className="flex justify-between items-end mb-8">
               <h2 className="text-sm font-bold tracking-wide uppercase text-t-primary">
@@ -322,11 +237,11 @@ export default function Home() {
             </div>
 
             <div className="flex flex-col gap-8">
-              {BLOG_POSTS.filter((post) => post.featured).map((post, index) => (
-                <BlogCard key={index} post={post} index={index} />
+              {BLOG_POSTS.filter((post) => post.featured).map((post) => (
+                <BlogCard key={post.slug} post={post} headingLevel="h3" />
               ))}
             </div>
-          </motion.section>
+          </section>
         )}
         <footer className="text-center text-xs text-t-muted py-8 border-t border-border">
           {PERSONAL_INFO.footerText}
@@ -334,39 +249,34 @@ export default function Home() {
       </div>
 
       {selectedProject && (
-        <ProjectPopup selectedProject={selectedProject} onClose={() => setSelectedProject(null)} />
+        <ProjectPopup
+          project={selectedProject}
+          isOpen={isProjectOpen}
+          onClose={() => setIsProjectOpen(false)}
+        />
       )}
       <ContactPopup isOpen={isContactOpen} onClose={() => setIsContactOpen(false)} />
 
-      <AnimatePresence>
-        {showScrollDown && (
-          <motion.button
-            aria-label="Scroll down to projects"
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -20 }}
-            onClick={scrollToProjects}
-            className="fixed bottom-12 left-1/2 -translate-x-1/2 z-40 p-3 bg-white/10 backdrop-blur-md rounded-full border border-white/20 text-t-primary hover:bg-white/20 transition-colors cursor-pointer animate-bounce"
-          >
-            <PiArrowDown className="w-5 h-5" aria-hidden="true" />
-          </motion.button>
-        )}
-      </AnimatePresence>
-
-      <AnimatePresence>
-        {showScrollUp && (
-          <motion.button
-            aria-label="Scroll to top"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 20 }}
-            onClick={scrollToTop}
-            className="fixed bottom-12 left-1/2 -translate-x-1/2 z-40 p-3 bg-white/10 backdrop-blur-md rounded-full border border-white/20 text-t-primary hover:bg-white/20 transition-colors cursor-pointer"
-          >
-            <PiArrowUp className="w-5 h-5" aria-hidden="true" />
-          </motion.button>
-        )}
-      </AnimatePresence>
+      <button
+        type="button"
+        className="home-scroll"
+        data-visible={showScrollDown}
+        aria-label="Scroll to featured work"
+        onClick={() =>
+          (projectsRef.current ?? workRef.current)?.scrollIntoView({ behavior: scrollBehavior() })
+        }
+      >
+        <PiArrowDown className="w-5 h-5" aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        className="home-scroll"
+        data-visible={showScrollUp}
+        aria-label="Scroll to top"
+        onClick={() => window.scrollTo({ top: 0, behavior: scrollBehavior() })}
+      >
+        <PiArrowUp className="w-5 h-5" aria-hidden="true" />
+      </button>
     </main>
   );
 }

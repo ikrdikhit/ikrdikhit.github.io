@@ -1,10 +1,20 @@
 import { MISC_INFO } from './config';
 
+export interface ProjectImage {
+  src: string;
+  alt: string;
+  caption?: string;
+  thumbnail?: string;
+}
+
 export type ShowcaseItem = {
   slug: string;
   title: string;
   description: string;
   image: string;
+  imageAlt?: string;
+  imageCaption?: string;
+  gallery?: ProjectImage[];
   markdownFile: string;
   previewUrl: string | null;
   sourceUrl: string | null;
@@ -35,6 +45,8 @@ export const PROJECTS: ShowcaseItem[] = (
       description:
         'Free movie and TV poster generator with live rating badges from IMDb, Rotten Tomatoes, Metacritic, and TMDB. Drag-and-drop editor, glassmorphism effects, instant API URL export. Perfect for Plex, Jellyfin, Discord bots, and Notion.',
       image: 'posterium.webp',
+      imageAlt: 'Posterium home page with sample movie posters',
+      imageCaption: 'Posterium’s home page.',
       markdownFile: 'posterium.md',
       previewUrl: 'https://posters.spicydevs.xyz',
       sourceUrl: null,
@@ -48,6 +60,8 @@ export const PROJECTS: ShowcaseItem[] = (
       title: 'spicydevs',
       description: `A welcoming community, SpicyDevs encourages developers to get started on interesting projects and dive into the world of coding. Join us so we can geek out together! We provide high-quality codes at the lowest cost of Nothing!`,
       image: 'spicydevs.webp',
+      imageAlt: 'SpicyDevs website',
+      imageCaption: 'The SpicyDevs community website.',
       markdownFile: 'spicydevs.md',
       previewUrl: 'https://spicydevs.js.org',
       sourceUrl: 'https://github.com/SpicyDevs',
@@ -57,4 +71,17 @@ export const PROJECTS: ShowcaseItem[] = (
       displayStyle: 'image',
     },
   ] as ShowcaseItem[]
-).map((post) => ({ ...post, image: `${MISC_INFO.imagePath}/${post.image}` }));
+).map((project) => ({
+  ...project,
+  image: imageUrl(project.image),
+  gallery: project.gallery?.map((image) => ({
+    ...image,
+    src: imageUrl(image.src),
+    thumbnail: image.thumbnail ? imageUrl(image.thumbnail) : undefined,
+  })),
+}));
+
+function imageUrl(src: string) {
+  if (!src) return '';
+  return /^(?:https?:|\/)/i.test(src) ? src : `${MISC_INFO.imagePath}/${src}`;
+}

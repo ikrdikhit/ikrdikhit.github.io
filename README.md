@@ -91,12 +91,13 @@
 
 **📝 &nbsp;Blog & Projects**
 
-- Runtime markdown fetching — no content bundled into JS
-- Full GitHub Flavored Markdown (tables, strikethrough, task lists)
-- Syntax-highlighted code blocks via Prism
+- Build-time Markdown rendering, with each page’s content loaded on demand
+- GitHub Flavored Markdown with alerts, footnotes, math, and Mermaid
+- Syntax highlighting and copy buttons for fenced code
 - Special `poem` fence for literary / poetic formatting
 - Reading-time estimate on every article
-- Hover prefetching — content is cached before the user clicks
+- Configurable project galleries with full-screen image viewing and zoom
+- Optional UPI QR and copyable UPI ID on the Links page
 
 </td>
 <td width="50%" valign="top">
@@ -107,14 +108,13 @@
 - JSON-LD structured data: `Person`, `WebSite`, `BlogPosting`
 - Auto-generated `sitemap.xml` and `robots.txt` at build time
 - Canonical URLs on every page
-- Firefox Reader Mode compatible
 
 **⚡ &nbsp;Performance & Accessibility**
 
-- Font-aware splash screen — no FOUT (flash of unstyled text), ever
+- Self-hosted fonts with preload hints
 - Lazy-loaded routes with instant navigation loading indicator
 - Accessible by default: focus traps, ARIA labels, skip-to-content, `prefers-reduced-motion`
-- Animated, collapsible Table of Contents with scroll-aware active dot
+- Collapsible table of contents with scroll-aware section links
 - Single-file configuration (`src/data/config.ts`)
 
 </td>
@@ -136,16 +136,16 @@
 | Layer            | Technology                                                                                                                            | Notes                                              |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
 | **UI Framework** | ![React](https://img.shields.io/badge/React-20232A?style=flat-square&logo=react&logoColor=61DAFB) React 19                            | Concurrent features, lazy routes                   |
-| **Build Tool**   | ![Vite](https://img.shields.io/badge/Vite-1a1a2e?style=flat-square&logo=vite&logoColor=646CFF) Vite 6                                 | 5 custom plugins, manual chunk splitting           |
-| **Language**     | ![TypeScript](https://img.shields.io/badge/TypeScript-1a1a2e?style=flat-square&logo=typescript&logoColor=3178C6) TypeScript 5.8       | Strict mode throughout                             |
+| **Build Tool**   | ![Vite](https://img.shields.io/badge/Vite-1a1a2e?style=flat-square&logo=vite&logoColor=646CFF) Vite 6                                 | Static asset generation and route splitting           |
+| **Language**     | ![TypeScript](https://img.shields.io/badge/TypeScript-1a1a2e?style=flat-square&logo=typescript&logoColor=3178C6) TypeScript 5.8       | Source type checking                             |
 | **Styling**      | ![Tailwind](https://img.shields.io/badge/Tailwind_CSS-1a1a2e?style=flat-square&logo=tailwindcss&logoColor=06B6D4) Tailwind CSS v4     | CSS-first `@theme` config, no `tailwind.config.js` |
 | **Routing**      | ![React Router](https://img.shields.io/badge/React_Router-1a1a2e?style=flat-square&logo=reactrouter&logoColor=CA4245) React Router v7 | Lazy-loaded pages, conditional routes              |
-| **Animation**    | ![Framer](https://img.shields.io/badge/Motion-1a1a2e?style=flat-square&logo=framer&logoColor=white) Motion v12                        | Scroll-driven, spring physics                      |
-| **Markdown**     | `react-markdown` + `remark-gfm`                                                                                                       | Runtime fetch, GFM + custom renderers              |
-| **Highlighting** | `react-syntax-highlighter` (Prism)                                                                                                    | PrismLight tree-shakeable bundle                   |
+| **Animation**    | CSS transitions and native dialogs | Supports reduced motion |
+| **Markdown**     | Unified, Remark, and Rehype | Build-time rendering and sanitization |
+| **Highlighting** | Highlight.js | Build-time language highlighting |
 | **SEO**          | `react-helmet-async`                                                                                                                  | JSON-LD, OG, Twitter Cards                         |
 | **Icons**        | `react-icons` — Phosphor set                                                                                                          | Tree-shakeable per icon                            |
-| **Sitemap**      | Custom `tsx` prebuild script                                                                                                          | Type-safe, direct TS imports                       |
+| **Sitemap**      | Vite asset plugin | Uses the site and content config |
 
 ---
 
@@ -163,9 +163,9 @@
 │
 ├── src/
 │   ├── components/
-│   │   ├── ArticleLayout.tsx    ← Shared blog/project layout + syntax highlighting
+│   │   ├── ArticleLayout.tsx    ← Article reading layout
 │   │   ├── BasePopup.tsx        ← Accessible modal (focus trap, Escape, focus restore)
-│   │   ├── BlogCard.tsx         ← Blog list card with hover-prefetch
+│   │   ├── BlogCard.tsx         ← Blog list card
 │   │   ├── ContactPopup.tsx     ← Contact details modal
 │   │   ├── ErrorBoundary.tsx    ← Top-level error boundary
 │   │   ├── Loading.tsx          ← Route-transition loading dots
@@ -176,6 +176,7 @@
 │   │   ├── TableOfContents.tsx  ← Scroll-aware collapsible TOC sidebar
 │   │   └── ThemeSwitcher.tsx    ← Theme picker popup
 │   │
+│   ├── content/               ← Shared Markdown presentation and styles
 │   ├── context/
 │   │   └── ThemeContext.tsx     ← Theme state, CSS var injection, localStorage
 │   │
@@ -189,15 +190,16 @@
 │   │   └── ProjectCatalogue.tsx · Project.tsx · Links.tsx · NotFound.tsx
 │   │
 │   ├── App.tsx          ← Router setup, lazy loading, navigation loader
-│   ├── main.tsx         ← React root, providers, font-loader signal
-│   ├── index.css        ← Tailwind @theme tokens + global markdown styles
+│   ├── main.tsx         ← React root and providers
+│   ├── index.css        ← Theme tokens and shared UI styles
 │   └── vite-env.d.ts
 │
 ├── scripts/
-│   └── generate-sitemap.ts   ← Prebuild script → writes public/sitemap.xml
+│   ├── renderMarkdown.ts    ← Markdown parsing and sanitization
+│   └── siteAssets.ts        ← Generated content, metadata, and QR
 │
-├── index.html           ← Font-loader splash + zero-flash theme prevention script
-├── vite.config.ts       ← Custom Vite plugins: HTML transform, robots, webmanifest, theme
+├── index.html           ← HTML template and font preload hints
+├── vite.config.ts       ← Vite setup and theme initialization
 └── package.json
 ```
 
@@ -224,14 +226,12 @@ npm run dev
 | Command             | What it does                                                   |
 | ------------------- | -------------------------------------------------------------- |
 | `npm run dev`       | Start dev server with HMR on port 3000                         |
-| `npm run build`     | Generate sitemap → typecheck → Vite production build → `dist/` |
+| `npm run build`     | Build the site and generate static assets in `dist/` |
 | `npm run preview`   | Serve the production build locally                             |
 | `npm run typecheck` | `tsc --noEmit` without building                                |
-| `npm run lint`      | ESLint over all `.ts` / `.tsx` files                           |
 | `npm run format`    | Prettier over the whole project                                |
 | `npm run clean`     | `rm -rf dist/`                                                 |
 
-> `npm run build` automatically runs `scripts/generate-sitemap.ts` via the `prebuild` npm hook, so `public/sitemap.xml` is always up to date before every deployment.
 
 ---
 
@@ -248,8 +248,8 @@ Here is a quick map of what lives where:
 | `src/data/config.ts`               | Name, bio, hero, links, themes, flags, skills, experience, stats   |
 | `src/data/blogs.ts`                | Blog post metadata: slug, title, date, tags, featured              |
 | `src/data/projects.ts`             | Project metadata: slug, title, URLs, type, display style           |
-| `src/components/ArticleLayout.tsx` | Syntax highlighting languages + code block colour theme            |
-| `src/index.css`                    | Markdown visual styles, `@theme` CSS variable tokens, font faces   |
+| `src/content/markdown.css` | Markdown styles and syntax colors |
+| `src/index.css`                    | `@theme` CSS variable tokens, shared UI styles, font faces   |
 | `vite.config.ts`                   | Bundle splitting, Vite plugins (robots, webmanifest, theme script) |
 
 ---
@@ -305,22 +305,15 @@ The post will appear in the blog list, on the homepage (if `featured: true`), an
 
 ---
 
+Add `gallery` entries with `src`, `alt`, and optional `caption` and `thumbnail`. The cover appears first. See the [project configuration example](./CONFIGURATION.md#projects-projectsts).
+
 ### Writing Markdown
 
-The renderer supports full **GitHub Flavored Markdown** — tables, strikethrough, task lists — plus two custom behaviours:
+Write long-form content in `public/blogs/` or `public/projects/`. Both use the same renderer for GitHub Flavored Markdown, syntax-highlighted code, footnotes, alerts, emoji, math, Mermaid, and safe HTML. See [Markdown features](./CONFIGURATION.md#markdown-features) for examples.
 
-**Syntax-highlighted code fences** use the language name as the fence identifier (e.g. ` ```typescript `). If a block renders without colour, the language isn't registered yet — see [CONFIGURATION.md → Syntax Highlighting](./CONFIGURATION.md#syntax-highlighting) for the full language list and how to add more.
+### Enabling UPI
 
-**Poem blocks** use the special identifier `poem`. The content renders as a styled italic serif blockquote with a decorative pen icon instead of a code block:
-
-````md
-```poem
-Two roads diverged in a yellow wood,
-And sorry I could not travel both.
-```
-````
-
-**Heading levels** are remapped automatically: markdown `#` and `##` both produce `<h2>` in the DOM, since the article title already occupies the page's one `<h1>`. This keeps accessibility and SEO correct without any extra effort on your part.
+Set `SOCIAL_LINKS.upiId` in `src/data/config.ts` and rebuild. The Links page will show a payment dialog with the generated QR and a copy button. Set the value to `null` to hide it.
 
 ---
 
@@ -359,24 +352,13 @@ The system is built around one hard constraint: no colour flash, ever, even on h
 
 `SEO.tsx` wraps `react-helmet-async` and injects a complete set of meta tags per page in a single call: `<title>`, description, keywords, canonical link, full Open Graph tags, Twitter Card tags, article publication dates, and three JSON-LD blocks (`Person`, `WebSite`, and `BlogPosting` for articles). `vite.config.ts` emits `robots.txt` and `sitemap.xml` automatically on every production build.
 
-### 🔤 Font Loading — no FOUT
+### 🔤 Font Loading
 
-DM Sans and Playfair Display are self-hosted as `.woff2` files with `<link rel="preload">` hints in `index.html`, so they download at maximum network priority before the CSS is parsed. The splash screen (`#font-loader`) uses a **two-gate** system:
+The site self-hosts DM Sans and Playfair Display. The homepage preloads the font files it uses in the first view.
 
-```
-Gate 1 → document.fonts.ready       (fonts downloaded and parsed)
-Gate 2 → window.__onAppMounted()    (React has fully rendered)
-```
+### 📄 Articles and Projects
 
-Both must open before the overlay fades. A 4-second safety timeout ensures it always clears regardless of network conditions.
-
-### 📄 Article Layout
-
-`ArticleLayout.tsx` is the shared engine for both `BlogPost` and `Project` pages. It fetches the markdown file at navigation time (keeping it out of the JS bundle), computes a reading-time estimate at 200 wpm, extracts headings outside fenced blocks to build the TOC, drives the scroll-progress bar via `useScroll` + `useSpring`, and fires `history.replaceState` after content loads so Firefox Reader Mode correctly detects the article body.
-
-### 📑 Table of Contents
-
-`TableOfContents.tsx` tracks the active heading via `getBoundingClientRect().top` on scroll, renders a collapsible heading hierarchy with animated carets, moves a floating accent-coloured dot to the active item with smooth CSS transitions, auto-scrolls the TOC panel to keep the active entry in view, and persists sidebar open/closed state to `localStorage`. Desktop gets a fixed left sidebar; mobile gets a floating button that opens a modal overlay.
+`scripts/renderMarkdown.ts` generates sanitized HTML and heading metadata at build time. The article reader and the project showcase share `MarkdownBody.tsx` and the responsive table of contents. Visual components for the project gallery and zoom viewer live in `src/components/project/`.
 
 ---
 
@@ -384,8 +366,7 @@ Both must open before the overlay fades. A 4-second safety timeout ensures it al
 
 ```bash
 npm run build
-# prebuild → scripts/generate-sitemap.ts runs first
-# then → tsc + vite build → dist/
+# Deploy the generated dist/ directory
 ```
 
 The only deployment requirement is a **SPA fallback** — the host must serve `index.html` for all paths, otherwise direct navigation to `/blogs/my-post` will return a server-level 404.
@@ -405,31 +386,20 @@ The only deployment requirement is a **SPA fallback** — the host must serve `i
 
 **Changing fonts** — Replace the `.woff2` files in `public/fonts/`, update the `@font-face` rules in `src/index.css`, and update the `<link rel="preload">` hints in `index.html`. Full procedure in [CONFIGURATION.md → Fonts](./CONFIGURATION.md#fonts).
 
-**Changing the profile picture** — Replace `public/pfp.webp`, or update `profilePicture` in `PERSONAL_INFO` and the preload hint in `index.html`. Size and format guidance in [CONFIGURATION.md → Profile Picture](./CONFIGURATION.md#profile-picture).
+**Changing the profile picture** — Replace `public/pfp.webp`, or update `profilePicture` in `PERSONAL_INFO`. Size and format guidance in [CONFIGURATION.md → Profile Picture](./CONFIGURATION.md#profile-picture).
 
 **Adding or changing a theme** — Add a new object to `THEMES` in `config.ts` and set `ACTIVE_THEME` to its key. What each of the 11 tokens controls is explained token-by-token in [CONFIGURATION.md → Themes In Depth](./CONFIGURATION.md#themes-in-depth). The built-in `light` theme is currently broken — define a new one instead.
 
-**Adding syntax highlighting for a new language** — If a code fence renders without colour, the language isn't registered. Import it and call `SyntaxHighlighter.registerLanguage()` in `ArticleLayout.tsx`. Full step-by-step guide, complete list of registered languages, and instructions for swapping the colour theme at [CONFIGURATION.md → Syntax Highlighting](./CONFIGURATION.md#syntax-highlighting).
-
-**Scroll progress bar colour** — Currently reads from `THEME.accent`, which is a static snapshot of the default theme. To make it react to the user's active theme, replace `THEME.accent` with `useTheme().theme.accent` in `ArticleLayout.tsx`.
+**Changing syntax colors** — See [Syntax Highlighting](./CONFIGURATION.md#syntax-highlighting).
 
 ---
 
 ## ❓ FAQ
 
 <details>
-<summary><strong>Why are markdown files fetched at runtime instead of bundled?</strong></summary>
-<br />
+<summary><strong>When does Markdown load?</strong></summary>
 
-Bundling markdown into JS would bloat the initial chunk with content the user may never read. Fetching at navigation time means each article only loads when visited, and the browser HTTP cache handles everything after the first load. Cards also pre-fetch their markdown on hover, so in practice the file is already cached by the time the user clicks.
-
-</details>
-
-<details>
-<summary><strong>Why does the sitemap script use <code>tsx</code> instead of compiling first?</strong></summary>
-<br />
-
-`tsx` executes TypeScript directly, which lets the script import `blogs.ts` and `projects.ts` with full type safety using the exact same data the app uses. This rules out a whole class of bugs (a regex failing silently on a multi-line object, for instance) and means the sitemap is always a perfect, current reflection of the app's content.
+Vite compiles Markdown at build time. The browser fetches the rendered article or project when its page opens.
 
 </details>
 
@@ -437,7 +407,7 @@ Bundling markdown into JS would bloat the initial chunk with content the user ma
 <summary><strong>How do I add a completely custom page?</strong></summary>
 <br />
 
-Create `src/pages/Gallery.tsx`, add a lazy import in `App.tsx` (`const Gallery = lazy(() => import('./pages/Gallery'))`), add a `<Route path="/gallery" element={<Gallery />} />` inside the `<Routes>` block, and optionally add the path to `STATIC_ROUTES` in `scripts/generate-sitemap.ts` so it gets a sitemap entry.
+Create `src/pages/Gallery.tsx`, add a lazy import in `App.tsx` (`const Gallery = lazy(() => import('./pages/Gallery'))`), add a `<Route path="/gallery" element={<Gallery />} />` inside the `<Routes>` block, and optionally add the path to `staticRoutes` in `scripts/siteAssets.ts` so it gets a sitemap entry.
 
 </details>
 
@@ -445,7 +415,7 @@ Create `src/pages/Gallery.tsx`, add a lazy import in `App.tsx` (`const Gallery =
 <summary><strong>The TOC isn't showing on my blog post. Why?</strong></summary>
 <br />
 
-The TOC only renders when the markdown contains at least one `h1`, `h2`, or `h3`. Also check that your headings aren't inside a fenced code block — the heading extractor in `ArticleLayout.tsx` explicitly strips content inside fences before scanning.
+The contents appear when the document has a rendered heading. A heading inside a code example stays part of the example.
 
 </details>
 
@@ -453,15 +423,7 @@ The TOC only renders when the markdown contains at least one `h1`, `h2`, or `h3`
 <summary><strong>A code block is rendering without syntax highlighting. Why?</strong></summary>
 <br />
 
-The language identifier in your fence hasn't been registered with `SyntaxHighlighter`. Only languages that are explicitly imported and registered in `ArticleLayout.tsx` will highlight — all others render as plain text silently. See [CONFIGURATION.md → Syntax Highlighting](./CONFIGURATION.md#syntax-highlighting) for the complete list of registered languages and how to add more.
-
-</details>
-
-<details>
-<summary><strong>How do I disable the loading splash screen?</strong></summary>
-<br />
-
-Remove the `#font-loader` `<div>` and its accompanying inline `<script>` from `index.html`. The app continues to work — you just lose the guarantee of correct fonts on the very first paint.
+Check the language identifier in the opening fence. Unknown languages are displayed as plain code. See [Syntax Highlighting](./CONFIGURATION.md#syntax-highlighting).
 
 </details>
 

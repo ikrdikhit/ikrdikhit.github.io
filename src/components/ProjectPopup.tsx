@@ -1,68 +1,53 @@
-import { PiFileText, PiArrowUpRight, PiGithubLogo } from 'react-icons/pi';
-import { useNavigate } from 'react-router-dom';
-import { ShowcaseItem } from '../data/projects';
+import { PiFileText, PiGlobe, PiGithubLogo } from 'react-icons/pi';
+import { Link } from 'react-router-dom';
+import type { ShowcaseItem } from '../data/projects';
 import BasePopup from './BasePopup';
 
 interface ProjectPopupProps {
-  selectedProject: ShowcaseItem | null;
+  project: ShowcaseItem;
+  isOpen: boolean;
   onClose: () => void;
 }
 
-export default function ProjectPopup({ selectedProject, onClose }: ProjectPopupProps) {
-  const navigate = useNavigate();
-
-  if (!selectedProject) return null;
-
-  const ProjectButtons = [
-    selectedProject.previewUrl && (
-      <a
-        key="preview"
-        href={selectedProject.previewUrl}
-        className="flex-1 flex items-center justify-center gap-2 bg-transparent border border-border text-t-primary px-4 py-2.5 rounded-full text-xs font-medium hover:border-[#888888] transition-colors cursor-pointer"
-      >
-        <PiArrowUpRight className="w-4 h-4 text-t-primary" />
-        Preview
-      </a>
-    ),
-    selectedProject.sourceUrl && (
-      <a
-        key="source"
-        href={selectedProject.sourceUrl}
-        className="flex-1 flex items-center justify-center gap-2 bg-transparent border border-border text-t-primary px-4 py-2.5 rounded-full text-xs font-medium hover:border-[#888888] transition-colors cursor-pointer"
-      >
-        <PiGithubLogo className="w-4 h-4 text-t-primary" />
-        Source
-      </a>
-    ),
-  ].filter(Boolean);
-
+export default function ProjectPopup({ project, isOpen, onClose }: ProjectPopupProps) {
   return (
-    <BasePopup isOpen={!!selectedProject} onClose={onClose} className="p-6 max-w-md" zIndex="z-50">
-      <img
-        src={selectedProject.image}
-        alt={selectedProject.title}
-        className="w-full h-full object-cover"
-        loading="lazy"
-      />
-
-      <div className="flex justify-between items-start mb-4">
-        <h3 className="font-serif italic text-2xl lowercase text-t-primary">
-          {selectedProject.title}
-        </h3>
-      </div>
-
-      <p className="text-t-muted text-sm mb-8 leading-relaxed">{selectedProject.description}</p>
-
-      <div className="flex flex-col gap-3">
-        <button
-          onClick={() => navigate(`/projects/${selectedProject.slug}`)}
-          className="w-full flex items-center justify-center gap-2 bg-[#333333] text-t-primary px-4 py-3 rounded-full text-sm font-medium hover:bg-hover transition-colors cursor-pointer"
-        >
-          <PiFileText className="w-4 h-4 text-t-primary" />
-          Learn More
-        </button>
-
-        {ProjectButtons.length > 0 && <div className="flex gap-3">{ProjectButtons}</div>}
+    <BasePopup isOpen={isOpen} onClose={onClose} className="p-5 sm:p-6" ariaLabel={project.title}>
+      <h2 className="font-serif italic text-3xl mb-3 pr-12">{project.title}</h2>
+      {project.image && (
+        <img
+          src={project.image}
+          alt={project.imageAlt ?? project.title}
+          className="w-full aspect-video object-cover rounded-xl bg-base mb-4"
+          width={800}
+          height={450}
+          decoding="async"
+        />
+      )}
+      <p className="text-t-muted mb-5 leading-relaxed">{project.description}</p>
+      <div className="flex flex-wrap gap-2">
+        <Link to={`/projects/${project.slug}`} className="site-control">
+          <PiFileText aria-hidden="true" /> View project
+        </Link>
+        {project.previewUrl && (
+          <a
+            href={project.previewUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="site-control"
+          >
+            <PiGlobe aria-hidden="true" /> Preview
+          </a>
+        )}
+        {project.sourceUrl && (
+          <a
+            href={project.sourceUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="site-control"
+          >
+            <PiGithubLogo aria-hidden="true" /> Source
+          </a>
+        )}
       </div>
     </BasePopup>
   );

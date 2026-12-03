@@ -104,6 +104,7 @@ export const SOCIAL_LINKS = {
   discordServerTitle: 'Spicydevs',
   linkedin: null as string | null,
   buyMeACoffee: 'https://buymeacoffee.com/dikhit',
+  upiId: null as string | null, // Set to your UPI ID to show the payment QR on /links
   email: 'mailto:dikhitdas@outlook.com',
 };
 

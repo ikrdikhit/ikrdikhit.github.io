@@ -1,77 +1,44 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { PERSONAL_INFO } from './data/config';
 import ThemeSwitcher from './components/ThemeSwitcher';
 import Home from './pages/Home';
-import AboutMe from './pages/AboutMe';
-import NotFound from './pages/NotFound';
-import Links from './pages/Links';
-import BlogList from './pages/BlogList';
-import BlogPost from './pages/BlogPost';
-import ProjectCatalogue from './pages/ProjectCatalogue';
-import Project from './pages/Project';
+import Loading from './components/Loading';
 
+const AboutMe = lazy(() => import('./pages/AboutMe'));
+const NotFound = lazy(() => import('./pages/NotFound'));
+const Links = lazy(() => import('./pages/Links'));
+const BlogList = lazy(() => import('./pages/BlogList'));
+const BlogPost = lazy(() => import('./pages/BlogPost'));
+const ProjectCatalogue = lazy(() => import('./pages/ProjectCatalogue'));
+const Project = lazy(() => import('./pages/Project'));
 
-function ScrollToTop() {
-  const { pathname } = useLocation();
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [pathname]);
-  return null;
-}
-
-/**
- * Announces page title to screen readers after each route change.
- * The live region is visually hidden but always in the DOM so AT can
- * observe the mutation and read it aloud without a page reload.
- */
-function RouteAnnouncer() {
-  const { pathname } = useLocation();
+function NavigationEffects() {
+  const { pathname, hash } = useLocation();
   const [announcement, setAnnouncement] = useState('');
-  const firstRender = useRef(true);
-
-  const getPathFallbackTitle = (path: string) => {
-    if (path === '/') return 'Home';
-    const segment = path.split('/').filter(Boolean).at(-1) ?? 'Page';
-    return segment
-      .replace(/[-_]+/g, ' ')
-      .replace(/\b\w/g, (char) => char.toUpperCase());
-  };
 
   useEffect(() => {
-    // Skip the very first render — the browser already handles that.
-    if (firstRender.current) {
-      firstRender.current = false;
+    if (!hash) {
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
       return;
     }
-    const title = document.title || getPathFallbackTitle(pathname);
-    setAnnouncement('');
-    // Double-rAF ensures the live region has cleared before we set new text,
-    // so screen readers always fire a fresh announcement.
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        setAnnouncement(`Navigated to ${title}`);
-      });
-    });
-  }, [pathname]);
+    try {
+      document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView();
+    } catch {
+      // Ignore malformed hash escapes.
+    }
+  }, [pathname, hash]);
+
+  useEffect(() => {
+    const title = document.querySelector('head title');
+    if (!title) return;
+    const observer = new MutationObserver(() => setAnnouncement(document.title));
+    observer.observe(title, { childList: true, characterData: true, subtree: true });
+    return () => observer.disconnect();
+  }, []);
 
   return (
-    <p
-      role="status"
-      aria-live="polite"
-      aria-atomic="true"
-      style={{
-        border: 0,
-        clip: 'rect(0 0 0 0)',
-        height: '1px',
-        margin: '-1px',
-        overflow: 'hidden',
-        padding: 0,
-        position: 'absolute',
-        whiteSpace: 'nowrap',
-        width: '1px',
-      }}
-    >
+    <p role="status" aria-atomic="true" className="sr-only">
       {announcement}
     </p>
   );
@@ -80,19 +47,20 @@ function RouteAnnouncer() {
 export default function App() {
   return (
     <BrowserRouter>
-      <ScrollToTop />
-      <RouteAnnouncer />
+      <NavigationEffects />
       <ThemeSwitcher />
-      <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/about" element={<AboutMe />} />
-        {PERSONAL_INFO.showProjects && <Route path="/projects" element={<ProjectCatalogue />} />}
-        {PERSONAL_INFO.showProjects && <Route path="/projects/:id" element={<Project />} />}
-        {PERSONAL_INFO.showBlog && <Route path="/blogs" element={<BlogList />} />}
-        {PERSONAL_INFO.showBlog && <Route path="/blogs/:id" element={<BlogPost />} />}
-        {PERSONAL_INFO.showLinks && <Route path="/links" element={<Links />} />}
-        <Route path="*" element={<NotFound />} />
-      </Routes>
+      <Suspense fallback={<Loading />}>
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/about" element={<AboutMe />} />
+          {PERSONAL_INFO.showProjects && <Route path="/projects" element={<ProjectCatalogue />} />}
+          {PERSONAL_INFO.showProjects && <Route path="/projects/:id" element={<Project />} />}
+          {PERSONAL_INFO.showBlog && <Route path="/blogs" element={<BlogList />} />}
+          {PERSONAL_INFO.showBlog && <Route path="/blogs/:id" element={<BlogPost />} />}
+          {PERSONAL_INFO.showLinks && <Route path="/links" element={<Links />} />}
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </Suspense>
     </BrowserRouter>
   );
 }

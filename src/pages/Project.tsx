@@ -1,66 +1,110 @@
-import { useParams, useNavigate } from 'react-router-dom';
-import { PiArrowLeft, PiArrowUpRight, PiGithubLogo } from 'react-icons/pi';
-import { PROJECTS } from '../data/projects';
-import ArticleLayout from '../components/ArticleLayout';
+import { Link, useParams } from 'react-router-dom';
+import { PiArrowLeft, PiGlobe, PiGithubLogo } from 'react-icons/pi';
+import { PROJECTS, type ShowcaseItem } from '../data/projects';
+import { PERSONAL_INFO } from '../data/config';
+import SEO from '../components/SEO';
+import TableOfContents from '../components/TableOfContents';
+import ProjectGallery from '../components/project/ProjectGallery';
+import MarkdownBody from '../content/MarkdownBody';
+import useContent from '../content/useContent';
+import '../components/project/project.css';
+
+function Showcase({ project }: { project: ShowcaseItem }) {
+  const { content, retry } = useContent('projects', project.slug);
+  const url = `${PERSONAL_INFO.baseUrl}/projects/${project.slug}`;
+  const images = [
+    ...(project.image
+      ? [
+          {
+            src: project.image,
+            alt: project.imageAlt ?? project.title,
+            caption: project.imageCaption,
+          },
+        ]
+      : []),
+    ...(project.gallery ?? []),
+  ];
+
+  return (
+    <main className="project-page">
+      <SEO
+        title={`${project.title} | ${PERSONAL_INFO.name}`}
+        description={project.description}
+        image={project.image || undefined}
+        imageAlt={project.imageAlt ?? project.title}
+        url={url}
+        breadcrumbs={[
+          { name: 'Projects', url: `${PERSONAL_INFO.baseUrl}/projects` },
+          { name: project.title, url },
+        ]}
+      />
+      <div className="project-shell">
+        <Link to="/projects" className="content-back">
+          <PiArrowLeft aria-hidden="true" /> All projects
+        </Link>
+        <header className="showcase-header">
+          <div>
+            <p className="showcase-kind">{project.type === 'project' ? 'Project' : project.type}</p>
+            <h1>{project.title}</h1>
+            <p className="showcase-summary">{project.description}</p>
+          </div>
+          <div className="showcase-meta">
+            {project.tags.length > 0 && (
+              <ul className="content-tags" aria-label="Project tags">
+                {project.tags.map((tag) => (
+                  <li key={tag}>{tag}</li>
+                ))}
+              </ul>
+            )}
+            {(project.previewUrl || project.sourceUrl) && (
+              <div className="showcase-actions">
+                {project.previewUrl && (
+                  <a
+                    className="site-control showcase-primary"
+                    href={project.previewUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <PiGlobe aria-hidden="true" /> Live preview
+                  </a>
+                )}
+                {project.sourceUrl && (
+                  <a
+                    className="site-control"
+                    href={project.sourceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <PiGithubLogo aria-hidden="true" /> Source code
+                  </a>
+                )}
+              </div>
+            )}
+          </div>
+        </header>
+        {images.length > 0 && <ProjectGallery images={images} />}
+        <article className="content-columns showcase-content" aria-label="Project description">
+          {content && <TableOfContents key={project.slug} headings={content.headings} />}
+          <div className="content-prose">
+            <MarkdownBody content={content} retry={retry} />
+          </div>
+        </article>
+      </div>
+    </main>
+  );
+}
 
 export default function Project() {
   const { id } = useParams();
-  const navigate = useNavigate();
-  const activeProject = PROJECTS.find((project) => project.slug === id);
-
-  if (!activeProject) {
-    return (
-      <div className="min-h-screen w-full bg-base text-t-primary flex flex-col items-center justify-center gap-4">
-        <h1 className="text-2xl font-serif italic">Project not found</h1>
-        <button
-          onClick={() => navigate('/')}
-          className="text-t-muted hover:text-t-primary transition-colors flex items-center gap-2 cursor-pointer bg-transparent border-none"
-        >
-          <PiArrowLeft className="w-4 h-4 text-t-primary" /> Back Home
-        </button>
-      </div>
-    );
-  }
-
-  const ProjectButtons = [
-    activeProject.previewUrl && (
-      <a
-        key="preview"
-        href={activeProject.previewUrl}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="flex items-center gap-2 bg-[#333333] text-t-primary px-6 py-3 rounded-full text-sm font-medium hover:bg-hover transition-colors cursor-pointer"
-      >
-        <PiArrowUpRight className="w-4 h-4 text-t-primary" />
-        Live Preview
-      </a>
-    ),
-    activeProject.sourceUrl && (
-      <a
-        key="source"
-        href={activeProject.sourceUrl}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="flex items-center gap-2 bg-transparent border border-border text-t-primary px-6 py-3 rounded-full text-sm font-medium hover:border-[#888888] transition-colors cursor-pointer"
-      >
-        <PiGithubLogo className="w-4 h-4 text-t-primary" />
-        View Source
-      </a>
-    ),
-  ].filter(Boolean);
+  const project = PROJECTS.find(({ slug }) => slug === id);
+  if (project) return <Showcase key={project.slug} project={project} />;
 
   return (
-    <ArticleLayout
-      title={activeProject.title}
-      description={activeProject.description}
-      image={activeProject.image}
-      markdownFile={activeProject.markdownFile}
-      contentFolder="projects"
-      tags={activeProject.tags}
-      backPath="/"
-      seoType="article"
-      leftMeta={<span>{activeProject.type === 'project' ? 'Project' : 'Showcase'}</span>}
-      actionButtons={ProjectButtons.length ? <>{ProjectButtons}</> : undefined}
-    />
+    <main className="min-h-screen grid place-content-center justify-items-center gap-4">
+      <h1 className="text-3xl font-serif italic">Project not found</h1>
+      <Link className="content-back" to="/projects">
+        All projects
+      </Link>
+    </main>
   );
 }
