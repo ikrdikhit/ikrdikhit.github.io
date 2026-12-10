@@ -1,9 +1,11 @@
+import { readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
 import { siteAssets } from './scripts/siteAssets';
 import { ACTIVE_THEME, THEMES } from './src/data/colors.config';
-import { PERSONAL_INFO } from './src/data/config';
+import { notFoundTitle, pageTitle, pageTitles } from './src/data/pageTitles';
 
 function escapeHtml(value: string) {
   return value
@@ -34,15 +36,19 @@ function portfolioHtml(): Plugin {
 
   return {
     name: 'portfolio-html',
-    transformIndexHtml(html) {
+    transformIndexHtml(html, context) {
       return {
         html: html
-          .replaceAll('__SITE_NAME__', () => escapeHtml(PERSONAL_INFO.name))
-          .replaceAll('__SITE_DESCRIPTION__', () => escapeHtml(PERSONAL_INFO.bio))
-          .replaceAll('__SITE_URL__', () => escapeHtml(PERSONAL_INFO.baseUrl))
-          .replaceAll('__TWITTER_HANDLE__', () => escapeHtml(PERSONAL_INFO.twitterHandle))
-          .replaceAll('__THEME_COLOR__', () => THEMES[ACTIVE_THEME].bgBase)
-          .replaceAll('__BORDER_COLOR__', () => THEMES[ACTIVE_THEME].border),
+          .replace('__PAGE_TITLE__', () =>
+            context.server
+              ? escapeHtml(
+                  pageTitle(
+                    new URL(context.originalUrl ?? context.path, 'http://localhost').pathname
+                  )
+                )
+              : '__PAGE_TITLE__'
+          )
+          .replaceAll('__THEME_COLOR__', () => THEMES[ACTIVE_THEME].bgBase),
         tags: [
           {
             tag: 'script',
@@ -51,6 +57,49 @@ function portfolioHtml(): Plugin {
           },
         ],
       };
+    },
+    configurePreviewServer(server) {
+      // Vite's SPA preview falls back to the home entry for extensionless requests.
+      server.middlewares.use(async (req, res, next) => {
+        const url = new URL(req.url ?? '/', 'http://localhost');
+        const path = url.pathname.replace(/\/+$/, '') || '/';
+        if (pageTitles.has(path) && path !== '/') {
+          req.url = path + '/index.html' + url.search;
+        } else if (
+          !pageTitles.has(path) &&
+          req.headers.accept?.includes('text/html') &&
+          !path.split('/').pop()?.includes('.')
+        ) {
+          try {
+            const file = resolve(server.config.root, server.config.build.outDir, '404.html');
+            const html = await readFile(file);
+            res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8' }).end(html);
+          } catch (error) {
+            next(error);
+          }
+          return;
+        }
+        next();
+      });
+    },
+    generateBundle: {
+      order: 'post',
+      handler(_, bundle) {
+        const index = bundle['index.html'];
+        if (!index || index.type !== 'asset' || typeof index.source !== 'string') {
+          this.error('Missing HTML entry for page title generation');
+        }
+        const template = index.source;
+        const render = (title: string) =>
+          template.replace('__PAGE_TITLE__', () => escapeHtml(title));
+        index.source = render(pageTitle('/'));
+        for (const [path, title] of pageTitles) {
+          if (path === '/') continue;
+          const fileName = decodeURIComponent(path.slice(1)) + '/index.html';
+          this.emitFile({ type: 'asset', fileName, source: render(title) });
+        }
+        this.emitFile({ type: 'asset', fileName: '404.html', source: render(notFoundTitle) });
+      },
     },
   };
 }

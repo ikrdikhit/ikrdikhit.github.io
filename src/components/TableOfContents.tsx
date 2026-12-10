@@ -11,13 +11,16 @@ interface TocEntry extends Heading {
 function groupHeadings(headings: Heading[]) {
   const root: TocEntry[] = [];
   const ancestors: TocEntry[] = [];
+  const parents = new Map<string, string>();
   for (const heading of headings) {
     const entry = { ...heading, children: [] };
     while (ancestors.length && ancestors.at(-1)!.level >= entry.level) ancestors.pop();
-    (ancestors.at(-1)?.children ?? root).push(entry);
+    const parent = ancestors.at(-1);
+    if (parent) parents.set(entry.id, parent.id);
+    (parent?.children ?? root).push(entry);
     ancestors.push(entry);
   }
-  return root;
+  return { entries: root, parents };
 }
 
 interface ListProps {
@@ -75,7 +78,7 @@ const desktopViewport = '(min-width: 68rem)';
 const preferenceKey = 'toc-visible';
 
 export default function TableOfContents({ headings }: { headings: Heading[] }) {
-  const [entries] = useState(() => groupHeadings(headings));
+  const [{ entries, parents }] = useState(() => groupHeadings(headings));
   const [openGroups, setOpenGroups] = useState(() => new Set(initialGroups(entries)));
   const [activeId, setActiveId] = useState('');
   const [isOpen, setIsOpen] = useState(false);
@@ -88,6 +91,11 @@ export default function TableOfContents({ headings }: { headings: Heading[] }) {
   });
   const desktopNavId = useId();
   const desktopNav = useRef<HTMLElement>(null);
+  const mobileNav = useRef<HTMLElement>(null);
+  let visibleActiveId = activeId;
+  for (let parent = parents.get(activeId); parent !== undefined; parent = parents.get(parent)) {
+    if (!openGroups.has(parent)) visibleActiveId = parent;
+  }
 
   useEffect(() => {
     if (!headings.length) return;
@@ -99,9 +107,14 @@ export default function TableOfContents({ headings }: { headings: Heading[] }) {
     const update = () => {
       frame = 0;
       let next = '';
+      const root = document.documentElement;
+      const atEnd =
+        window.scrollY > 0 && window.scrollY + root.clientHeight >= root.scrollHeight - 2;
       for (const element of elements) {
-        if (element.getBoundingClientRect().top > 120) break;
-        if (element.getClientRects().length) next = element.id;
+        const rect = element.getBoundingClientRect();
+        if (!rect.height) continue;
+        if (!atEnd && rect.top > 120) break;
+        next = element.id;
       }
       setActiveId(next);
     };
@@ -133,14 +146,14 @@ export default function TableOfContents({ headings }: { headings: Heading[] }) {
   }, [isOpen]);
 
   useEffect(() => {
-    const nav = desktopNav.current;
+    const nav = isOpen ? mobileNav.current : desktopNav.current;
     const link = nav?.querySelector('[aria-current="location"]');
     if (!nav || !link || !nav.getClientRects().length) return;
     const row = link.getBoundingClientRect();
     const panel = nav.getBoundingClientRect();
     if (row.top < panel.top) nav.scrollTop -= panel.top - row.top;
     if (row.bottom > panel.bottom) nav.scrollTop += row.bottom - panel.bottom;
-  }, [activeId, sidebarVisible]);
+  }, [visibleActiveId, openGroups, sidebarVisible, isOpen]);
 
   function toggleSidebar() {
     const next = !sidebarVisible;
@@ -155,7 +168,7 @@ export default function TableOfContents({ headings }: { headings: Heading[] }) {
   const list = (insidePopup = false) => (
     <TocList
       entries={entries}
-      activeId={activeId}
+      activeId={visibleActiveId}
       openGroups={openGroups}
       onToggle={(id) =>
         setOpenGroups((previous) => {
@@ -220,7 +233,9 @@ export default function TableOfContents({ headings }: { headings: Heading[] }) {
         className="toc-dialog max-w-md"
       >
         <h2 className="text-xl font-medium mb-4 pr-10">Contents</h2>
-        <nav aria-label="Article sections">{list(true)}</nav>
+        <nav ref={mobileNav} aria-label="Article sections">
+          {list(true)}
+        </nav>
       </BasePopup>
     </aside>
   );

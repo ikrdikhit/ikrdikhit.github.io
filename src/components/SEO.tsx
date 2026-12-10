@@ -1,8 +1,9 @@
+import { useLocation } from 'react-router-dom';
+import { pageTitle } from '../data/pageTitles';
 import { Helmet } from 'react-helmet-async';
 import { PERSONAL_INFO, MISC_INFO, SOCIAL_LINKS } from '../data/config';
 
 interface SEOProps {
-  title?: string;
   description?: string;
   keywords?: string;
   image?: string;
@@ -20,7 +21,6 @@ interface SEOProps {
 }
 
 export default function SEO({
-  title = `${PERSONAL_INFO.name} | ${PERSONAL_INFO.role} Portfolio`,
   description = `Portfolio of ${PERSONAL_INFO.name}, a ${PERSONAL_INFO.role} specializing in minimalist digital experiences.`,
   keywords = `${PERSONAL_INFO.name}, ${MISC_INFO.keywords}`,
   image = MISC_INFO.defaultOgImage,
@@ -34,6 +34,7 @@ export default function SEO({
   breadcrumbs,
   tags,
 }: SEOProps) {
+  const title = pageTitle(useLocation().pathname);
   const absoluteImage = image?.startsWith('http') ? image : `${PERSONAL_INFO.baseUrl}${image}`;
   const resolvedImageAlt = imageAlt ?? `${PERSONAL_INFO.name} — ${PERSONAL_INFO.role}`;
 

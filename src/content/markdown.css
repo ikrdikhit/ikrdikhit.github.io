@@ -341,11 +341,11 @@
 }
 
 .toc {
-  position: sticky;
-  top: 0.65rem;
+  position: fixed;
+  inset-inline-end: calc(1rem + env(safe-area-inset-right, 0px));
+  bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
   z-index: 12;
   width: fit-content;
-  margin: 1rem 0 1.75rem auto;
   min-width: 0;
 }
 .toc-trigger {
@@ -372,7 +372,8 @@
 }
 .toc-row a {
   flex: 1;
-  padding: 0.4rem 0.45rem;
+  position: relative;
+  padding: 0.4rem 0.45rem 0.4rem 1.15rem;
   color: var(--text-muted);
   border-radius: 0.4rem;
   font-size: 0.875rem;
@@ -389,8 +390,17 @@
   background: var(--bg-hover);
   color: var(--text-primary);
 }
-.toc-row a[aria-current] {
-  box-shadow: inset 2px 0 var(--accent);
+.toc-row a[aria-current='location']::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0.38rem;
+  top: 50%;
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 50%;
+  background: currentColor;
+  color: var(--accent);
+  transform: translateY(-50%);
 }
 .toc-row button[aria-expanded='false'] svg {
   rotate: -90deg;
@@ -402,6 +412,12 @@
   max-height: min(60dvh, 30rem);
   overflow-y: auto;
   overscroll-behavior: contain;
+}
+
+@media (width < 68rem) {
+  .content-columns:has(.toc) {
+    padding-bottom: calc(2.75rem + env(safe-area-inset-bottom, 0px));
+  }
 }
 
 @media (min-width: 68rem) {
@@ -416,7 +432,7 @@
   }
   .toc {
     position: sticky;
-    top: 1.7rem;
+    inset: 1.7rem auto auto;
     align-self: start;
     width: auto;
     margin: 0;

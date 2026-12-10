@@ -91,7 +91,7 @@ export function siteAssets(): Plugin {
   );
   add('/sitemap.xml', 'application/xml', sitemap);
   if (process.env.NETLIFY === 'true') {
-    add('/_redirects', 'text/plain', () => '/* /index.html 200\n');
+    add('/_redirects', 'text/plain', () => '/* /404.html 404\n');
   }
   add('/metadata.json', 'application/json', () =>
     JSON.stringify(

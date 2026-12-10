@@ -9,7 +9,6 @@ export default function NotFound() {
     <main className="min-h-screen w-full bg-base text-t-primary flex flex-col items-center justify-center px-6 relative z-10">
       {/* noindex prevents the 404 page from being indexed by search engines */}
       <SEO
-        title="404 - Page Not Found"
         description="The page you are looking for doesn't exist or has been moved."
         noindex={true}
       />

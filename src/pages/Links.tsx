@@ -53,7 +53,6 @@ export default function Links() {
   return (
     <main className="min-h-screen w-full bg-base text-t-primary pt-8 pb-16 md:pt-12 md:pb-24 px-6">
       <SEO
-        title={`Links | ${PERSONAL_INFO.name}`}
         description={`Social and portfolio links for ${PERSONAL_INFO.name}.`}
         url={`${PERSONAL_INFO.baseUrl}/links`}
       />

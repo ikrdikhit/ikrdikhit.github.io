@@ -36,7 +36,6 @@ function Showcase({ project }: { project: ShowcaseItem }) {
   return (
     <main className="project-page">
       <SEO
-        title={`${project.title} | ${PERSONAL_INFO.name}`}
         description={summary || undefined}
         image={images[0]?.src}
         imageAlt={images[0]?.alt}
@@ -109,6 +108,7 @@ export default function Project() {
 
   return (
     <main className="min-h-screen grid place-content-center justify-items-center gap-4">
+      <SEO noindex />
       <h1 className="text-3xl font-serif italic">Project not found</h1>
       <Link className="content-back" to="/projects">
         All projects

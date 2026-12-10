@@ -11,7 +11,6 @@ export default function AboutMe() {
   return (
     <div className="min-h-screen w-full bg-base text-t-primary relative z-10">
       <SEO
-        title={`About Me | ${PERSONAL_INFO.name}`}
         description={`Learn more about ${PERSONAL_INFO.name}, ${PERSONAL_INFO.bio}`}
       />
 

@@ -1,2 +1,2 @@
-# Cloudflare Pages provides the SPA fallback by default.
-# Vite adds the index.html rewrite for Netlify builds.
+# Configured routes have generated HTML. Cloudflare Pages serves 404.html for missing routes.
+# Netlify builds generate the corresponding 404 rule.

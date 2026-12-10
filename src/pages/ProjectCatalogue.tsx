@@ -17,7 +17,6 @@ export default function ProjectCatalogue() {
       containerClassName="grid grid-cols-1 md:grid-cols-2 gap-6"
       seoComponent={
         <SEO
-          title={`Project Catalogue | ${PERSONAL_INFO.name}`}
           description={description}
           url={`${PERSONAL_INFO.baseUrl}/projects`}
         />

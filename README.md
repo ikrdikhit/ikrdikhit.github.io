@@ -369,14 +369,14 @@ npm run build
 # Deploy the generated dist/ directory
 ```
 
-The host should serve `index.html` for client routes such as `/blogs/my-post`. Cloudflare Pages uses its built-in SPA fallback when there is no top-level `404.html`. Vite generates the index rewrite during Netlify builds.
+The build writes an HTML entry for each enabled route, including configured articles and projects. Serve directory indexes so direct visits receive the correct page title before JavaScript loads. Cloudflare Pages serves the generated `404.html` for missing routes.
 
 <br />
 
 | Platform                                                                                                                                   | Setup                                                     |
 | ------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------- |
 | ![Vercel](https://img.shields.io/badge/Vercel-000?style=flat-square&logo=vercel&logoColor=white) **Vercel**                                | Zero config — Vite is auto-detected                       |
-| ![Netlify](https://img.shields.io/badge/Netlify-00C7B7?style=flat-square&logo=netlify&logoColor=white) **Netlify**                         | Automatic index rewrite in Netlify builds               |
+| ![Netlify](https://img.shields.io/badge/Netlify-00C7B7?style=flat-square&logo=netlify&logoColor=white) **Netlify**                         | Generated route indexes and a custom 404               |
 | ![GitHub Pages](https://img.shields.io/badge/GitHub_Pages-181717?style=flat-square&logo=github&logoColor=white) **GitHub Pages**           | Use `vite-plugin-gh-pages` or a GitHub Actions workflow   |
 | ![Cloudflare](https://img.shields.io/badge/Cloudflare_Pages-F38020?style=flat-square&logo=cloudflare&logoColor=white) **Cloudflare Pages** | Build command: `npm run build` · Output directory: `dist` |
 

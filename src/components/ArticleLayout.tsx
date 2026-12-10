@@ -20,7 +20,6 @@ export default function ArticleLayout({ post }: { post: BlogPost }) {
   return (
     <main className="reading-page">
       <SEO
-        title={`${post.title} | ${PERSONAL_INFO.name}`}
         description={post.description}
         image={post.image}
         imageAlt={post.title}
